@@ -312,6 +312,24 @@ td.g{color:var(--ac);font-weight:700}
 .toast b{display:block;font:400 14px Silkscreen,monospace;color:var(--ac2)}
 .toast span{font-size:15px}
 @keyframes tin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tot div{background:var(--pn2);border-radius:12px;padding:10px 12px}
+.tot span{display:block;font-size:13px;color:var(--dim)}
+.tot b{font-size:24px}
+.h3{font-size:17px;margin:22px 0 10px}
+.why{display:grid;gap:10px}
+.wy{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--pn2);border-radius:14px;padding:12px 14px}
+.wy .pc{font:400 22px Silkscreen,monospace;color:var(--bad);text-align:center;line-height:1}
+.wy .pc small{display:block;font:500 11px "Chakra Petch",sans-serif;color:var(--dim);margin-top:4px}
+.wy h4{margin:0;font-size:16px}
+.wy p{margin:3px 0 0;font-size:14px;color:var(--dim)}
+.wy p b{color:var(--ink)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:22px 0 10px}
+.tabs button{border:1px solid var(--ln);background:var(--pn);border-radius:9px;padding:6px 12px;min-height:38px;color:var(--dim);font-weight:600}
+.tabs button[aria-pressed=true]{color:var(--ac);border-color:var(--ac)}
+#p-tab td:first-child{font:700 15px "JetBrains Mono",monospace}
+#p-tab td.cf{font:500 14px "JetBrains Mono",monospace;text-align:left;color:var(--dim)}
+@media(max-width:600px){.wy{grid-template-columns:52px minmax(0,1fr)}.wy .btn{grid-column:1/-1}}
 .bk textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);padding:8px;font:13px "JetBrains Mono",monospace}
 @media(max-width:760px){.top{grid-template-columns:1fr}}
 </style>
@@ -334,9 +352,17 @@ td.g{color:var(--ac);font-weight:700}
     <svg class="pchart" id="pchart"></svg>
     <div class="leg"><span><i style="background:var(--ac)"></i>test de cierre del día</span><span><i style="background:var(--ghost)"></i>otros tests de 60 s</span><span><i style="background:var(--ac2)"></i>ruta del plan</span></div>
   </div>
-  <div class="grid2">
-    <div class="card"><h2>Teclas que más fallas</h2><div class="bars" id="p-keys"></div></div>
-    <div class="card"><h2>Combinaciones lentas o falladas</h2><div class="bars" id="p-bi"></div></div>
+  <div class="card" style="margin-top:20px">
+    <h2>Tus puntos débiles, desde el primer día</h2>
+    <p class="sub" style="margin:0 0 14px">Todo se acumula: nada se borra con los tests nuevos.</p>
+    <div class="tot" id="p-tot"></div>
+    <h3 class="h3">Por qué probablemente fallas</h3>
+    <div class="why" id="p-why"></div>
+    <h3 class="h3">Errores por dedo</h3>
+    <div class="bars" id="p-fing"></div>
+    <div class="tabs" id="p-tabs"><button data-tb="k" aria-pressed="true">Teclas</button><button data-tb="b" aria-pressed="false">Combinaciones</button><button data-tb="w" aria-pressed="false">Palabras</button><button data-tb="c" aria-pressed="false">Confusiones</button></div>
+    <div class="scroll"><table id="p-tab"></table></div>
+    <button class="btn alt" id="p-more" style="margin-top:10px">Ver todas</button>
   </div>
   <div class="grid2">
     <div class="card"><h2>Palabras en repaso</h2><p class="sub" style="margin:0 0 10px">Vuelven en el modo adaptativo hasta que las escribas bien 3 veces seguidas.</p><div class="qw" id="p-q"></div></div>
@@ -474,10 +500,11 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 /* ---------- estado ---------- */
 const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
-function fresh(){return{v:1,set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},updated:0}}
+function agNorm(a){a=a||{};const z=()=>({all:0,start:0,fast:0,acc:0,up:0,pun:0,dig:0,sp:0});return{ks:{...z(),...(a.ks||{})},er:{...z(),...(a.er||{})},th:a.th||[0,0,0],te:a.te||[0,0,0],ty:{adel:0,rep:0,dedo:0,vec:0,mano:0,otro:0,salto:0,...(a.ty||{})}}}
+function fresh(){return{v:1,set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},cf:{},ag:{},since:'',updated:0}}
 let S=fresh();
 try{const r=localStorage.getItem('racha.v1');if(r)S=norm(JSON.parse(r))}catch(e){}
-function norm(o){const f=fresh();o={...f,...o};o.set={...DEF,...(o.set||{})};o.plan={...f.plan,...(o.plan||{})};o.cyc={...f.cyc,...(o.cyc||{})};o.prog={...f.prog,...(o.prog||{})};o.daily={...f.daily,...(o.daily||{})};o.cal=o.cal||{};o.ach=o.ach||{};
+function norm(o){const f=fresh();o={...f,...o};o.set={...DEF,...(o.set||{})};o.plan={...f.plan,...(o.plan||{})};o.cyc={...f.cyc,...(o.cyc||{})};o.prog={...f.prog,...(o.prog||{})};o.daily={...f.daily,...(o.daily||{})};o.cal=o.cal||{};o.ach=o.ach||{};o.cf=o.cf||{};o.ag=agNorm(o.ag);if(!o.since&&o.tests.length)o.since=o.tests[0].d;
  if(o.plan.fails&&!o.plan.strict){for(const[k,a]of Object.entries(o.plan.fails))o.plan.done[k]=a.filter(Boolean).length;if(o.plan.full&&o.cal[o.plan.date]===2)o.cal[o.plan.date]=1;o.plan.full=0;o.plan.strict=1}
  o.tests=(o.tests||[]).filter(t=>t.f||t.w>=10);
  if(o.prog.meta&&o.prog.meta<30){const t=o.tests.filter(x=>x.m==='t60'&&!x.f).slice(-10);o.prog.meta=t.length?clamp(Math.round(t.reduce((a,b)=>a+b.w,0)/t.length),40,98):72;o.set.meta=o.prog.meta}
@@ -602,7 +629,8 @@ function hint(){
 }
 
 /* ---------- modelo adaptativo ---------- */
-function upd(map,key,ok,dt){let m=map[key];if(!m)m=map[key]={n:0,e:0,er:.04,t:0};m.n++;if(!ok)m.e++;m.er=m.er*.9+(ok?0:.1);if(dt&&ok)m.t=m.t?m.t*.85+dt*.15:dt}
+function upd(map,key,ok,dt){let m=map[key];if(!m)m=map[key]={n:0,e:0,er:.04,t:0};m.n++;if(!ok)m.e++;m.er=m.er*.9+(ok?0:.1);if(dt&&ok){m.t=m.t?m.t*.85+dt*.15:dt;m.ts=(m.ts||0)+dt;m.tn=(m.tn||0)+1}}
+const avgT=m=>m.tn?m.ts/m.tn:m.t;
 let medT=0;
 function calcMed(){const ts=Object.values(S.k).filter(m=>m.n>=8&&m.t).map(m=>m.t);medT=med(ts)||0}
 function wk(m){if(!m||m.n<4)return .12;let s=m.er*7;if(medT&&m.t)s+=clamp(m.t/medT-1,0,2)*.7;return s}
@@ -773,11 +801,11 @@ function input(ch,pc){
  const isCode=T.c.code;
  if(ch===' '&&exp!==' '&&!isCode&&set().onErr==='seguir'&&T.pos>T.wStart){
   let j=T.pos;while(j<T.target.length&&T.target[j]!==' '){T.mk[j]=4;cs[j]?.classList.add('miss');j++}
-  T.st.push([now,0]);recErr(exp,now);T.wErr=true;
+  T.st.push([now,0]);track(exp,' ',now,true);recErr(exp,now);T.wErr=true;
   if(j<T.target.length){T.mk[j]=4;T.pos=j+1}else T.pos=j;
   finishWord(T.pos-1);T.lastOk=false;T.lastT=now;afterKey(false);return}
  const ok=ch===exp;
- T.st.push([now,ok?1:0]);flashKey(lastPc||(CH[ch]&&CH[ch].c)||(ch===' '?'SP':''),ok);lastPc=null;
+ T.st.push([now,ok?1:0]);track(exp,ch,now,false);flashKey(lastPc||(CH[ch]&&CH[ch].c)||(ch===' '?'SP':''),ok);lastPc=null;
  const prev=T.pos>0?T.target[T.pos-1]:'';
  if(ok){
   T.mk[T.pos]=1;cs[T.pos]?.classList.add('ok');
@@ -795,6 +823,36 @@ function input(ch,pc){
   if(set().onErr==='detener'||exp===' '||exp==='\n'){const el=cs[T.pos];if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}
   else{T.mk[T.pos]=2;cs[T.pos]?.classList.add('bad');T.pos++}
   afterKey(false)}
+}
+function kpos(c){const r='EDCB'.indexOf(c[0]);if(r<0)return null;return[r,+c.slice(1)+[0,.5,.75,1.25][r]]}
+function codeOf(ch){if(!ch)return null;const b=ACC[ch]||(ch==='ü'?'u':ch==='Ü'?'U':ch);if(set().layout==='us'&&(ch==='ñ'||ch==='Ñ'))return'B06';return CH[b]?CH[b].c:null}
+function errType(exp,ty){
+ if(ty===T.target[T.pos+1])return'adel';
+ if(T.pos>0&&ty===T.target[T.pos-1])return'rep';
+ const a=codeOf(exp),b=codeOf(ty);if(!a||!b||a===b)return'otro';
+ const pa=kpos(a),pb=kpos(b);
+ if(pa&&pb){const dr=Math.abs(pa[0]-pb[0]),dx=Math.abs(pa[1]-pb[1]);
+  if(FINGER[a]===FINGER[b]&&dr>0)return'dedo';
+  if(dr<=1&&dx<=1.1)return'vec';}
+ const fa=FINGER[a],fb=FINGER[b];if(fa&&fb&&fa[0]!==fb[0]&&fa.slice(1)===fb.slice(1))return'mano';
+ return'otro'}
+function track(exp,ty,now,skip){
+ if(!S.since)S.since=today();
+ const A=S.ag,ok=!skip&&ty===exp,el=(now-T.t0)/1000;
+ T.rc=(T.rc||[]);T.rc.push(now);if(T.rc.length>8)T.rc.shift();
+ const loc=T.rc.length>=6?(T.rc.length-1)/((T.rc[T.rc.length-1]-T.rc[0])/1000)*12:0,avg=el>2?T.st.length/el*12:0;
+ const cls=['all'];
+ if(T.pos===T.wStart&&exp!==' ')cls.push('start');
+ if(loc&&avg&&T.st.length>12&&loc>avg*1.25)cls.push('fast');
+ if(/[áéíóúüÁÉÍÓÚÜ]/.test(exp))cls.push('acc');
+ if(/[A-ZÁÉÍÓÚÑ]/.test(exp))cls.push('up');
+ if(/[0-9]/.test(exp))cls.push('dig');
+ else if(exp===' ')cls.push('sp');
+ else if(!/[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ\n]/.test(exp))cls.push('pun');
+ for(const c of cls){A.ks[c]++;if(!ok)A.er[c]++}
+ if(T.c.time>=30){const i=Math.min(2,Math.floor(el/T.c.time*3));A.th[i]++;if(!ok)A.te[i]++}
+ if(!ok){const k=skip?'salto':errType(exp,ty);A.ty[k]++;
+  if(!skip&&exp!==' '&&exp!=='\n'){const m=S.cf[exp]=S.cf[exp]||{};const tk=ty===' '?'␣':ty;m[tk]=(m[tk]||0)+1}}
 }
 function recErr(exp,now){if(exp!==' '&&exp!=='\n')upd(S.k,exp,0);T.errK[exp]=(T.errK[exp]||0)+1}
 function finishWord(endIdx){
@@ -878,7 +936,6 @@ function end(){
  if(!S.cal[today()])S.cal[today()]=1;
  rec.x=set().diff==='experto'?1:0;
  planUpdate(rec,R);dailyUpdate(rec,R);checkAch(rec,R);
- for(const k of Object.keys(S.b))if(S.b[k].n<3&&Math.random()<.02)delete S.b[k];
  save(true);
  showRes(R,{isPb,xp,fail});renderTop();
 }
@@ -1064,6 +1121,77 @@ function streak(){const ds=new Set(S.tests.map(t=>t.d));let n=0;const d=new Date
 function lvlOf(xp){let l=1;while(xp>=need(l+1))l++;return l}
 const need=l=>Math.round(60*(l-1)**1.7);
 function renderTop(){const l=lvlOf(S.xp);$('lvl').textContent='NV '+l;const a=need(l),b=need(l+1);$('xpbar').style.width=((S.xp-a)/(b-a)*100).toFixed(1)+'%';const sk=streak();$('streak').textContent=sk+(sk===1?' día':' días')}
+/* ---------- puntos débiles históricos ---------- */
+const shw=c=>c===' '?'␣':c==='\n'?'↵':c;
+const pct=(e,n)=>n?e/n*100:0;
+function fingOf(ch){const c=codeOf(ch);return c?FINGER[c]:null}
+function diag(){
+ const A=S.ag,g=pct(A.er.all,A.ks.all)/100,out=[];if(A.er.all<8)return out;
+ const E=A.er.all;
+ const cat=(k,min=4)=>{const n=A.ks[k],e=A.er[k];if(n<20||e<min)return null;const r=e/n;return{r,ratio:g?r/g:0,extra:Math.max(0,e-n*g),e,n}};
+ const f=cat('fast');if(f&&f.ratio>1.25)out.push({p:f.e/E,t:'Fallas cuando aceleras',d:`Cuando vas un 25% más rápido que tu ritmo del test, fallas <b>${(f.r*100).toFixed(1)}%</b> de las teclas, contra ${(g*100).toFixed(1)}% normal (${f.ratio.toFixed(1)}×). Es el patrón de picos y frenazos: los dedos van más rápido que tu control.`,act:'ritmo'});
+ const ty=A.ty,tE=Object.values(ty).reduce((a,b)=>a+b,0)||1;
+ if(ty.adel>=3&&ty.adel/tE>.1)out.push({p:ty.adel/E,t:'Te adelantas a la letra siguiente',d:`En ${ty.adel} errores escribiste la letra que venía después. Pasa cuando una mano se adelanta a la otra en letras alternadas: estás leyendo más rápido de lo que tecleas.`,act:'ritmo'});
+ if(ty.vec>=3&&ty.vec/tE>.12){const ks=topConf('vec');out.push({p:ty.vec/E,t:'El dedo cae en la tecla de al lado',d:`${ty.vec} errores fueron en la tecla vecina${ks?' (sobre todo '+ks+')':''}. Señal de que la mano se mueve de la fila guía: vuelve a apoyar índices en F y J.`,act:'chars',chars:confChars('vec')})}
+ if(ty.dedo>=3&&ty.dedo/tE>.08){const ks=topConf('dedo');out.push({p:ty.dedo/E,t:'Confundes teclas del mismo dedo',d:`${ty.dedo} errores fueron la tecla de arriba o abajo con el mismo dedo${ks?' ('+ks+')':''}. El dedo no está midiendo bien la distancia entre filas.`,act:'chars',chars:confChars('dedo')})}
+ if(ty.rep>=3&&ty.rep/tE>.08)out.push({p:ty.rep/E,t:'Repites la tecla anterior',d:`${ty.rep} veces pulsaste otra vez la letra anterior. Suele ser un dedo que rebota o que no se levanta a tiempo.`,act:null});
+ if(ty.mano>=3&&ty.mano/tE>.06)out.push({p:ty.mano/E,t:'Cambias de mano',d:`${ty.mano} errores fueron con el mismo dedo de la otra mano. Pasa al teclear de memoria muscular sin mirar la palabra.`,act:null});
+ if(ty.salto>=3&&ty.salto/tE>.06)out.push({p:ty.salto/E,t:'Saltas palabras con espacio',d:`${ty.salto} veces diste espacio antes de terminar la palabra: la diste por escrita antes de tiempo.`,act:null});
+ const st=cat('start');if(st&&st.ratio>1.3)out.push({p:st.e/E,t:'Fallas al empezar palabra',d:`La primera letra de cada palabra la fallas ${(st.r*100).toFixed(1)}% de las veces (${st.ratio.toFixed(1)}×). Estás leyendo la palabra mientras la escribes: mira la siguiente antes de terminar la actual.`,act:null});
+ const ac=cat('acc',2);if(ac&&ac.ratio>1.3){const ta=['á','é','í','ó','ú'].map(c=>S.k[c]).filter(m=>m&&m.tn).map(avgT);const tm=ta.length?ta.reduce((a,b)=>a+b,0)/ta.length:0;
+  out.push({p:ac.e/E,t:'Las tildes te cuestan',d:`Fallas ${(ac.r*100).toFixed(1)}% de las letras con tilde (${ac.ratio.toFixed(1)}×)${tm&&medT?` y tardas ${Math.round(tm)} ms en ellas contra ${Math.round(medT)} ms en una letra normal`:''}. La combinación ${set().layout==='us'?'⌥E':'´'} + vocal aún no es automática.`,act:'chars',chars:['á','é','í','ó','ú']})}
+ const up=cat('up',2);if(up&&up.ratio>1.3)out.push({p:up.e/E,t:'Las mayúsculas te frenan',d:`Fallas ${(up.r*100).toFixed(1)}% de las mayúsculas (${up.ratio.toFixed(1)}×). Usa el shift de la mano contraria a la letra.`,act:'caps'});
+ const pu=cat('pun',2);if(pu&&pu.ratio>1.3)out.push({p:pu.e/E,t:'Los signos te cuestan',d:`Fallas ${(pu.r*100).toFixed(1)}% de los signos de puntuación (${pu.ratio.toFixed(1)}×).`,act:'punct'});
+ if(A.th[0]>=150&&A.th[2]>=150){const r0=A.te[0]/A.th[0],r2=A.te[2]/A.th[2];if(r2>r0*1.3)out.push({p:Math.max(0,A.te[2]-A.th[2]*r0)/E,t:'Te cansas al final del test',d:`En el último tercio de los tests fallas ${(r2*100).toFixed(1)}% contra ${(r0*100).toFixed(1)}% al inicio. Es resistencia: practica los tests de 120 s arrancando más lento.`,act:'res'})}
+ // dedos
+ const fs=fingerStats();const tot=fs.reduce((a,x)=>a+x.n,0),te=fs.reduce((a,x)=>a+x.e,0);const fg=tot?te/tot:0;
+ const w=fs.filter(x=>x.n>=40).sort((a,b)=>b.e/b.n-a.e/a.n)[0];
+ if(w&&fg&&w.e/w.n>fg*1.4)out.push({p:w.e/E,t:`Tu ${FN[w.f]} es el más débil`,d:`Falla ${(w.e/w.n*100).toFixed(1)}% de sus pulsaciones, ${(w.e/w.n/fg).toFixed(1)}× el promedio de tus dedos. Sus teclas peores: ${w.keys.slice(0,4).map(k=>'<b>'+esc(shw(k))+'</b>').join(', ')}.`,act:'chars',chars:w.keys.slice(0,5)});
+ return out.sort((a,b)=>b.p-a.p);
+}
+function confPairs(kind){const r=[];for(const[e,m]of Object.entries(S.cf))for(const[t,n]of Object.entries(m)){const ty=t==='␣'?'salto':(()=>{const a=codeOf(e),b=codeOf(t);if(!a||!b)return'otro';const pa=kpos(a),pb=kpos(b);if(!pa||!pb)return'otro';const dr=Math.abs(pa[0]-pb[0]),dx=Math.abs(pa[1]-pb[1]);if(FINGER[a]===FINGER[b]&&dr>0)return'dedo';if(dr<=1&&dx<=1.1)return'vec';return'otro'})();if(!kind||ty===kind)r.push([e,t,n])}return r.sort((a,b)=>b[2]-a[2])}
+function topConf(k){const r=confPairs(k).slice(0,3);return r.length?r.map(([e,t])=>`<b>${esc(shw(e))}</b>→${esc(shw(t))}`).join(', '):''}
+function confChars(k){return[...new Set(confPairs(k).slice(0,4).map(x=>x[0]))]}
+function fingerStats(){const m={};for(const[c,k]of Object.entries(S.k)){if(c===' ')continue;const f=fingOf(c);if(!f)continue;const x=m[f]=m[f]||{f,n:0,e:0,ks:[]};x.n+=k.n;x.e+=k.e;x.ks.push([c,k.e])}
+ return Object.values(m).map(x=>({...x,keys:x.ks.filter(z=>z[1]>0).sort((a,b)=>b[1]-a[1]).map(z=>z[0])}))}
+let tab='k',tabAll=false;
+function renderWeak(){
+ calcMed();const A=S.ag;
+ const kn=Object.entries(S.k).filter(([c])=>c!==' ');const ks=kn.reduce((a,[,m])=>a+m.n,0),ke=kn.reduce((a,[,m])=>a+m.e,0);
+ $('p-tot').innerHTML=`<div><span>pulsaciones registradas</span><b>${ks.toLocaleString('es')}</b></div><div><span>errores</span><b>${ke.toLocaleString('es')}</b></div><div><span>precisión total</span><b>${ks?(100-ke/ks*100).toFixed(1):'—'}%</b></div><div><span>tests</span><b>${S.tests.length}</b></div><div><span>desde</span><b style="font-size:18px">${esc(S.since||'—')}</b></div>`;
+ const dg=diag();
+ $('p-why').innerHTML=dg.length?dg.map((x,i)=>`<div class="wy"><div class="pc">${Math.round(x.p*100)}%<small>de errores</small></div><div><h4>${esc(x.t)}</h4><p>${x.d}</p></div>${x.act?`<button class="btn alt" data-wy="${i}">Practicar</button>`:''}</div>`).join(''):`<p class="empty">${A.er.all<8?'Necesito unos cuantos tests más para ver patrones. El diagnóstico detallado (tipo de error, velocidad, inicio de palabra) cuenta desde hoy.':'No hay un patrón claro: tus errores están repartidos.'}</p>`;
+ $('p-why').onclick=e=>{const b=e.target.closest('[data-wy]');if(b)practice(dg[+b.dataset.wy])};
+ const fs=fingerStats().filter(x=>x.n>=10).sort((a,b)=>b.e/b.n-a.e/a.n);
+ const mx=Math.max(.01,...fs.map(x=>x.e/x.n));
+ $('p-fing').innerHTML=fs.length?fs.map(x=>`<div class="bar" style="grid-template-columns:150px minmax(0,1fr) 120px"><b style="font:600 14px 'Chakra Petch',sans-serif;text-align:left;padding:2px 8px">${esc(FN[x.f])}</b><span><i style="width:${x.e/x.n/mx*100}%"></i></span><em>${(x.e/x.n*100).toFixed(1)}% · ${x.keys.slice(0,3).map(shw).join(' ')}</em></div>`).join(''):'<p class="empty">Aparecen después de unos cuantos tests.</p>';
+ renderTab();
+}
+function renderTab(){
+ document.querySelectorAll('#p-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tb===tab));
+ let head,rows;const lim=tabAll?9999:15;
+ const ms=m=>{const t=avgT(m);return t?Math.round(t)+' ms':'—'};
+ const topc=c=>{const m=S.cf[c];if(!m)return'';return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([t,n])=>shw(t)+'×'+n).join('  ')};
+ if(tab==='k'){head=['Tecla','veces','errores','% error','tiempo','la confundes con'];rows=Object.entries(S.k).filter(([c,m])=>c!==' '&&m.n>=3).sort((a,b)=>b[1].e-a[1].e||pct(b[1].e,b[1].n)-pct(a[1].e,a[1].n)).map(([c,m])=>[shw(c),m.n,m.e,pct(m.e,m.n).toFixed(1)+'%',ms(m),topc(c)])}
+ else if(tab==='b'){head=['Combinación','veces','errores','% error','tiempo'];rows=Object.entries(S.b).filter(([,m])=>m.n>=3).sort((a,b)=>(b[1].e-a[1].e)||(avgT(b[1])-avgT(a[1]))).map(([c,m])=>[c,m.n,m.e,pct(m.e,m.n).toFixed(1)+'%',ms(m)])}
+ else if(tab==='w'){head=['Palabra','veces','errores','% error'];rows=Object.entries(S.w).filter(([,m])=>m.e>0).sort((a,b)=>b[1].e-a[1].e||pct(b[1].e,b[1].n)-pct(a[1].e,a[1].n)).map(([c,m])=>[c,m.n,m.e,pct(m.e,m.n).toFixed(1)+'%'])}
+ else{head=['Querías','escribiste','veces'];rows=confPairs().map(([e,t,n])=>[shw(e),t,n])}
+ const n=rows.length;rows=rows.slice(0,lim);
+ $('p-tab').innerHTML=`<tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>`+(rows.length?rows.map(r=>`<tr>${r.map((v,i)=>`<td${i===head.length-1&&tab==='k'?' class="cf"':''}>${esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td class="empty" colspan="${head.length}">${tab==='c'?'Las confusiones se registran desde hoy.':'Todavía no hay datos.'}</td></tr>`);
+ $('p-more').hidden=n<=15;$('p-more').textContent=tabAll?'Ver menos':`Ver todas (${n})`;
+}
+$('p-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tb]');if(b){tab=b.dataset.tb;tabAll=false;renderTab()}});
+$('p-more').addEventListener('click',()=>{tabAll=!tabAll;renderTab()});
+function practice(x){
+ if(x.act==='ritmo'){S.set.m='t30';S.set.pace='meta';save(true);syncCfg();show('practicar');newTest({});return}
+ if(x.act==='res'){S.set.m='t120';S.set.pace='meta';save(true);syncCfg();show('practicar');newTest({});return}
+ if(x.act==='caps'||x.act==='punct'){S.set[x.act]=true;S.set.m='ad';save(true);syncCfg();show('practicar');newTest({});return}
+ const ch=x.chars||[];if(!ch.length)return;
+ const pool=[...WORDS.es.slice(0,1000),...(S.set.lang==='es'?[]:WORDS.en)].filter(w=>ch.some(c=>w.includes(c.toLowerCase())));
+ if(!pool.length)return;const ws=[];for(let i=0;i<35;i++)ws.push(pick(pool));
+ S.set.m='w25';save();syncCfg();show('practicar');newTest({words:decorate(ws,0)});
+}
+
 function renderProg(){
  calcMed();
  const a=avg60();$('p-avg').innerHTML=(a?a.toFixed(1):'—')+'<small>wpm</small>';
@@ -1077,11 +1205,7 @@ function renderProg(){
  const cur=a<80?0:a<90?1:2;
  $('phases').innerHTML=ph.map(([v,t,d],i)=>`<div class="ph${i===cur?' cur':''}"><div class="n">${v}</div><div><h3>${t}</h3><p>${d}</p></div></div>`).join('');
  drawProg();renderAch();
- const keys=Object.entries(S.k).filter(([c,m])=>m.n>=6&&c!==' ').sort((x,y)=>wk(y[1])-wk(x[1])).slice(0,8);
- const bar=(lab,m)=>`<div class="bar"><b>${esc(lab)}</b><span><i style="width:${clamp(m.er*100*3,2,100)}%"></i></span><em>${(m.er*100).toFixed(0)}%${medT&&m.t?' · '+Math.round(m.t)+'ms':''}</em></div>`;
- $('p-keys').innerHTML=keys.length?keys.map(([c,m])=>bar(c,m)).join(''):'<p class="empty">Aparecen después de unos cuantos tests.</p>';
- const bis=Object.entries(S.b).filter(([b,m])=>m.n>=5).sort((x,y)=>wk(y[1])-wk(x[1])).slice(0,8);
- $('p-bi').innerHTML=bis.length?bis.map(([c,m])=>bar(c,m)).join(''):'<p class="empty">Aparecen después de unos cuantos tests.</p>';
+ renderWeak();
  const q=Object.entries(S.q).sort((a,b)=>b[1].f-a[1].f);
  $('p-q').innerHTML=q.length?q.slice(0,40).map(([w,v])=>`<span>${esc(w)} · ${3-v.need}/3</span>`).join(''):'<p class="empty">Nada pendiente.</p>';
  // registro semanal
