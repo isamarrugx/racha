@@ -130,6 +130,23 @@ body.typing .car{animation:none}
     <span class="sm" id="h-live"><b id="h-wpm">0</b> wpm · <b id="h-acc">100</b>%</span>
     <span id="cmb" class="px" title="Combo: teclas seguidas sin error">x0</span>
   </div>
+<style>
+.brief{display:none;margin-top:14px;background:var(--pn);border:1px solid var(--ac);border-radius:18px;padding:clamp(16px,2.6vw,26px);animation:rin .3s ease-out}
+.brief.on{display:block}
+.brief .bk1{font-size:14px;color:var(--dim)}
+.brief h2{margin:4px 0 12px;font-size:clamp(26px,3.4vw,36px);line-height:1.05}
+.brief .bg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px}
+.brief h3{margin:0 0 6px;font-size:15px;color:var(--ac2)}
+.brief ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.brief li{font-size:16px}
+.brief .side{display:grid;gap:10px;align-content:start}
+.brief .side div{background:var(--pn2);border-radius:12px;padding:10px 12px;font-size:15px}
+.brief .side b{color:var(--ink)}
+.brief .ract{margin-top:18px}
+.brief kbd{font:500 12px "JetBrains Mono",monospace;background:rgb(0 0 0/.14);color:inherit;border-radius:4px;padding:1px 6px;margin-left:8px}
+@media(max-width:700px){.brief .bg{grid-template-columns:1fr}}
+</style>
+  <div class="brief" id="brief"></div>
   <div class="tw" id="tw" tabindex="-1">
     <div class="tx" id="tx"></div>
     <div class="pace" id="pace"></div>
@@ -501,7 +518,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ---------- estado ---------- */
 const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
 function agNorm(a){a=a||{};const z=()=>({all:0,start:0,fast:0,acc:0,up:0,pun:0,dig:0,sp:0});return{ks:{...z(),...(a.ks||{})},er:{...z(),...(a.er||{})},th:a.th||[0,0,0],te:a.te||[0,0,0],ty:{adel:0,rep:0,dedo:0,vec:0,mano:0,otro:0,salto:0,...(a.ty||{})}}}
-function fresh(){return{v:1,set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},cf:{},ag:{},since:'',updated:0}}
+function fresh(){return{v:1,set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},cf:{},ag:agNorm(),since:'',updated:0}}
 let S=fresh();
 try{const r=localStorage.getItem('racha.v1');if(r)S=norm(JSON.parse(r))}catch(e){}
 function norm(o){const f=fresh();o={...f,...o};o.set={...DEF,...(o.set||{})};o.plan={...f.plan,...(o.plan||{})};o.cyc={...f.cyc,...(o.cyc||{})};o.prog={...f.prog,...(o.prog||{})};o.daily={...f.daily,...(o.daily||{})};o.cal=o.cal||{};o.ach=o.ach||{};o.cf=o.cf||{};o.ag=agNorm(o.ag);if(!o.since&&o.tests.length)o.since=o.tests[0].d;
@@ -615,7 +632,7 @@ function paintHeat(){for(const[c,el]of Object.entries(kEls)){const k=KM[c];let v
 let compStep=0;
 function hint(){
  Object.values(kEls).forEach(el=>el.classList.remove('nx','nx2'));
- if(!T||T.done||!set().kb){$('fing').textContent='';return}
+ if(!T||T.done||!set().kb||briefOpen){$('fing').textContent='';return}
  const ch=T.target[T.pos];if(ch===undefined){$('fing').textContent='';return}
  const st=steps(ch);if(!st.length){$('fing').textContent='';return}
  const cur=st[Math.min(compStep,st.length-1)];
@@ -717,6 +734,7 @@ function newTest(opts={}){
  renderText();$('res').classList.remove('on');$('res').innerHTML='';
  $('tw').style.display='';$('hud').style.visibility='';
  document.body.classList.remove('typing');
+ if(briefOpen){briefOpen=false;$('brief').classList.remove('on')}$('hud').style.display='';
  $('cmb').textContent='x0';compStep=0;hint();focusBox();hud();renderFocus();
 }
 let cs=[];
@@ -757,6 +775,7 @@ function isPractice(){return !$('v-practicar').hidden}
 $('hin').addEventListener('keydown',e=>{
  if(!T)return;
  if(e.isComposing||composing||e.keyCode===229){return}
+ if(briefOpen){e.preventDefault();if(e.key==='Enter')closeBrief();return}
  const pc=physCode(e);if(pc&&/SH|ALT|CMD|CTL|BKSP/.test(pc))flashKey(pc,null);else if(pc)lastPc=pc;
  if(e.key==='Tab'){e.preventDefault();newTest({plan:planCur});return}
  if(e.key==='Escape'){e.preventDefault();newTest({same:true,plan:planCur});return}
@@ -794,7 +813,7 @@ function flashKey(c,ok){const el=kEls[c];if(!el)return;const cl=ok===false?'mis'
 
 function start(){T.t0=performance.now();T.lastT=T.t0;document.body.classList.add('typing');loop()}
 function input(ch,pc){
- if(!T||T.done)return;
+ if(!T||T.done||briefOpen)return;
  if(T.pos>=T.target.length)return;
  const now=performance.now();if(!T.t0)start();
  const exp=T.target[T.pos];const dt=T.lastOk?now-T.lastT:0;
@@ -950,7 +969,8 @@ function showRes(R,x){
  if(R.peaks)ins.push(`<b>${R.peaks} pico${R.peaks>1?'s':''}</b> por encima de ${Math.round(R.mb*1.3)} wpm ${R.peaks>1?'terminaron':'terminó'} en error. Ir parejo es más rápido.`);
  if(topErr.length)ins.push('Fallaste más en '+topErr.map(([c,n])=>`<code>${esc(c==='\n'?'↵':c)}</code> ×${n}`).join(' '));
  if(fails.length&&!T.c.code)ins.push('Palabras que vuelven al repaso: '+fails.map(w=>`<code>${esc(w)}</code>`).join(' '));
- const pl=T.plan?planInfo(T.plan,true):'';
+ let pl=T.plan?planInfo(T.plan,true):'';
+ if(T.plan&&(S.plan.done[T.plan]||0)>=(blocks().find(x=>x.id===T.plan)||{}).goal){const nx=planNext();pl+=nx?`<br>Siguiente bloque: <b>${esc(nx.n)}</b>. Al darle a "Seguir con el plan" te explico qué hacer.`:'<br>Terminaste los 5 bloques de hoy.'}
  $('res').innerHTML=`<div class="rtop"><div class="rw">${Math.round(R.wpm)}<small>wpm${x.isPb?'<span class="badge">NUEVO PB</span>':''}</small></div>
  <div class="rstats"><div><span>precisión</span><b>${R.acc.toFixed(1)}%</b></div><div><span>raw</span><b>${Math.round(R.raw)}</b></div><div><span>consistencia</span><b>${Math.round(R.cons)}%</b></div><div><span>tiempo</span><b>${Math.round(R.dur)} s</b></div><div><span>combo máximo</span><b>${R.max}</b></div><div><span>errores</span><b>${R.err}</b></div></div></div>
  <svg class="chart" id="rchart"></svg>
@@ -993,6 +1013,35 @@ const FOCO={
 6:{n:'Resistencia',d:'Tests de 120 s arrancando a tu ritmo meta, sin subir en el primer minuto.',goal:3,meta:'minuto 2 ≈ minuto 1 · precisión ≥96%',cfg:{m:'t120'},pace:'meta',ok:r=>r.a>=96},
 7:{n:'Medición',d:'Un test de 15 s, uno de 60 s y uno de 120 s. Compara tu promedio semanal, no el PB.',goal:3,meta:'promedio semanal anotado',cfg:{m:'t15'},seq:['t15','t60','t120'],ok:()=>true}
 };
+const HOWF={
+1:m=>[`El cursor amarillo (el fantasma) avanza a tu ritmo meta: <b>${m} wpm</b>.`,'Quédate a su lado todo el test. No lo pases al inicio aunque te sientas rápida: los picos son los que te hacen fallar.','Para que cuente tienes que ir pareja (consistencia ≥85%) y casi sin errores (≥98%).'],
+2:()=>['Test de 60 s normal. Aquí no importa la velocidad sino lo que haces después de un error.','Cuando falles, borra, corrige y sigue de inmediato, sin pararte a pensar.','Cuenta si ningún segundo cae por debajo de 50 wpm (se ve en la gráfica de resultados).'],
+3:()=>['Tests de 30 s con las <b>1000</b> palabras más comunes en vez de 200.','Van a salir palabras menos familiares: léelas completas antes de escribirlas.','Para que cuente: precisión ≥96%.'],
+4:()=>['Más lecciones adaptativas, como el bloque de puntos débiles.','Concéntrate en las letras que aparecen en <b>Reforzando</b>, encima del texto.','Para que cuente: precisión ≥96%.'],
+5:()=>['Modo experto: <b>con un solo error el test se termina</b>.','Baja el ritmo lo necesario para llegar a los 30 s sin fallar ni una letra.','Cuenta cada test que termines completo.'],
+6:m=>[`Tests de 120 s con el fantasma a tu ritmo meta (<b>${m} wpm</b>).`,'Arranca a su lado y no subas en el primer minuto: la meta es que el segundo minuto salga igual que el primero.','Para que cuente: precisión ≥96%.'],
+7:()=>['Tres tests seguidos: 15 s, 60 s y 120 s. La página te los pone en ese orden.','Escribe normal, sin forzar.','Sirve para comparar tu promedio de esta semana con el de la anterior.']};
+function howOf(b){const m=+S.set.meta||70;
+ if(b.id==='cal')return['Escribe más lento de lo que puedes: es para calentar los dedos sin errores.','<b>Si fallas una sola letra, el test no cuenta.</b> No aceleres para compensar: termina tranquila y repite.','Mira la palabra siguiente mientras escribes la actual.'];
+ if(b.id==='deb')return['El texto lo arma el algoritmo con tus teclas, combinaciones y palabras débiles. Encima del texto ves cuáles está reforzando.','Frena un poco justo en esas letras; el resto, a tu ritmo normal.','Cada lección son 30 palabras. Las que falles vuelven hasta que las escribas bien 3 veces seguidas.'];
+ if(b.id==='emp')return[`Aparece un cursor amarillo (el fantasma) que va a <b>${m+b.paceOff} wpm</b>, ${b.paceOff} por encima de tu meta.`,'Intenta ir pegada a él o delante. Es un sprint de 15 s: aquí se entrena la velocidad.','Se vale fallar un poco más que en el resto, pero sin bajar de 94%.'];
+ if(b.id==='cie')return['Un solo test de 60 s a tu ritmo cómodo, sin fantasma.','No es para romper tu récord: es tu medición del día y queda en el registro semanal.','Con este bloque terminas la sesión.'];
+ return HOWF[b.day](m)}
+function cfgTxt(b){const m=+S.set.meta||70,c=b.cfg,parts=[];
+ const md=b.seq?'15 s, luego 60 s y 120 s':c.m==='ad'?'lecciones de 30 palabras':c.m[0]==='t'?'tests de '+c.m.slice(1)+' s':c.m.slice(1)+' palabras';parts.push(md);
+ parts.push({es:'español',en:'inglés',mix:'español e inglés'}[S.set.lang]);parts.push((c.voc||200)+' palabras de vocabulario');
+ if(b.pace==='meta')parts.push('fantasma a '+m+' wpm');if(b.paceOff)parts.push('fantasma a '+(m+b.paceOff)+' wpm');
+ if(c.diff==='experto')parts.push('modo experto');return parts.join(' · ')}
+let briefOpen=false;
+function openBrief(id){const bs=blocks(),i=bs.findIndex(x=>x.id===id),b=bs[i];if(!b)return;
+ const n=S.plan.done[b.id]||0,nf=(S.plan.fails[b.id]||[]).filter(x=>!x).length;
+ $('brief').innerHTML=`<div class="bk1">Plan de hoy · bloque ${i+1} de ${bs.length} · ${b.min} min</div><h2>${esc(b.n)}</h2>
+ <div class="bg"><div><h3>Qué hacer</h3><ul>${howOf(b).map(x=>`<li>${x}</li>`).join('')}</ul></div>
+ <div class="side"><div><h3>Para que cuente</h3><b>${esc(b.meta)}</b></div><div><h3>Cuántos</h3><b>${b.goal}</b> ${b.goal>1?'tests válidos':'test'}${n||nf?` · llevas <b>${Math.min(n,b.goal)}</b>${nf?`, ${nf} no ${nf>1?'contaron':'contó'}`:''}`:''}</div><div><h3>Configuración</h3>${esc(cfgTxt(b))}</div></div></div>
+ <div class="ract"><button class="btn" id="br-go">Empezar<kbd>enter</kbd></button><button class="btn alt" id="br-back">Volver al plan</button></div>`;
+ briefOpen=true;$('brief').classList.add('on');$('tw').style.display='none';$('hud').style.display='none';$('res').classList.remove('on');hint();
+ $('br-go').onclick=closeBrief;$('br-back').onclick=()=>{closeBrief();show('plan')};focusBox()}
+function closeBrief(){if(!briefOpen)return;briefOpen=false;$('brief').classList.remove('on');$('tw').style.display='';$('hud').style.display='';$('hud').style.visibility='';place();hint();focusBox()}
 function cycDay(){if(S.cyc.fix&&S.cyc.fixDate===today())return S.cyc.fix;if(!S.cyc.start){return 1}return ((dayDiff(S.cyc.start,today())%7)+7)%7+1}
 function blocks(){const d=cycDay(),f=FOCO[d],ph=S.prog.start?phaseIdx():0;return[
  {id:'cal',n:'Calentamiento',min:3,d:'Tests de 30 s a ritmo relajado. Solo vale el 100% de precisión.',goal:3,meta:'precisión 100%',cfg:{m:'t30'},ok:r=>r.a>=100},
@@ -1002,12 +1051,13 @@ function blocks(){const d=cycDay(),f=FOCO[d],ph=S.prog.start?phaseIdx():0;return
  {id:'cie',n:'Cierre',min:2,d:'Un test de 60 s normal. Es el que queda en tu registro.',goal:1,meta:'queda anotado',cfg:{m:'t60'},ok:()=>true}]}
 function planReset(){if(S.plan.date!==today()){S.plan={date:today(),done:{},fails:{},strict:1};if(!S.cyc.start)S.cyc.start=today()}}
 function planNext(){planReset();return blocks().find(b=>(S.plan.done[b.id]||0)<b.goal)}
-function launchBlock(b){
+function launchBlock(b,brief){
  planReset();progEval();
  S.set.diff='normal';S.set.voc=200;S.set.onErr='seguir';Object.assign(S.set,b.cfg);
  if(b.seq)S.set.m=b.seq[Math.min(S.plan.done[b.id]||0,b.seq.length-1)];
  save();syncCfg();show('practicar');
  newTest({plan:b.id});
+ if(brief||!(S.plan.fails[b.id]||[]).length)openBrief(b.id);
 }
 function planUpdate(rec,R){
  if(!T.plan)return;planReset();const b=blocks().find(x=>x.id===T.plan);if(!b)return;
@@ -1036,7 +1086,7 @@ function renderPlan(){
  $('sesok').classList.toggle('on',!!S.plan.full);
  renderMis();renderCal();
 }
-$('blocks').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b||b.disabled)return;const bl=blocks().find(x=>x.id===b.dataset.b);if(locked(bl))return;launchBlock(bl)});
+$('blocks').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b||b.disabled)return;const bl=blocks().find(x=>x.id===b.dataset.b);if(locked(bl))return;launchBlock(bl,true)});
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;planReset();
  // fijar el ciclo para que hoy sea el día elegido
  const s=new Date();s.setDate(s.getDate()-(d-1));S.cyc.start=dstr(s);save(true);renderPlan()});
@@ -1281,11 +1331,13 @@ function renderFocus(){
  if(T&&T.c.code){f.innerHTML=`Código en ${esc(SEGS.codeLang.find(x=>x[0]===set().codeLang)[1])}: <b>enter</b> salta la sangría sola`;return}
  const wl=weakList();
  const ad=T&&T.c.ad;
- if(ad||set().boost)f.innerHTML=wl.length?`Reforzando ${wl.map(x=>`<b>${esc(x)}</b>`).join('')}${Object.keys(S.q).length?` · ${Object.keys(S.q).length} palabras en repaso`:''}`:'Reforzando: el algoritmo aprende tus puntos débiles con cada test';
- else if(T&&T.plan)f.innerHTML=planInfo(T.plan);
+ if((ad||set().boost)&&!(T&&T.plan))f.innerHTML=wl.length?`Reforzando ${wl.map(x=>`<b>${esc(x)}</b>`).join('')}${Object.keys(S.q).length?` · ${Object.keys(S.q).length} palabras en repaso`:''}`:'Reforzando: el algoritmo aprende tus puntos débiles con cada test';
+ else if(T&&T.plan){const bs=blocks(),i=bs.findIndex(x=>x.id===T.plan),b=bs[i];
+  f.innerHTML=b?`Bloque ${i+1} de ${bs.length} · <b>${esc(b.n)}</b> · para que cuente: ${esc(b.meta)} · ${Math.min(S.plan.done[b.id]||0,b.goal)}/${b.goal} válidos <button class="tg" id="br-open">¿Qué hago?</button>${T.c.ad&&wl.length?'<br>Reforzando '+wl.map(x=>`<b>${esc(x)}</b>`).join(''):''}`:'';
+  const o=$('br-open');if(o)o.onclick=()=>openBrief(T.plan)}
  else{planReset();const nb=blocks().filter(b=>(S.plan.done[b.id]||0)>=b.goal).length,nx=planNext();
   f.innerHTML=(nx?`Plan de hoy: ${nb}/5 bloques · sigue <b>${esc(nx.n)}</b> <button class="tg" id="go-plan">Seguir el plan</button>`:'Plan de hoy completo')+(wl.length?` · puntos débiles: ${wl.slice(0,4).map(x=>`<b>${esc(x)}</b>`).join('')}`:'');
-  const g=$('go-plan');if(g)g.onclick=()=>launchBlock(planNext())}
+  const g=$('go-plan');if(g)g.onclick=()=>launchBlock(planNext(),true)}
 }
 
 /* ---------- vistas ---------- */
