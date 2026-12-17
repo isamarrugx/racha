@@ -179,6 +179,22 @@ body.typing .car{animation:none}
 .ract{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
 .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--ac);color:#0c1a14;min-height:44px}
 .btn.alt{background:var(--pn2);color:var(--ink);border:1px solid var(--ln)}
+.an{margin-top:16px;border-top:1px solid var(--ln);padding-top:12px}
+.an>summary{cursor:pointer;font-weight:700;font-size:18px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips span{background:var(--pn2);border-radius:8px;padding:4px 10px;font-size:14px;color:var(--dim)}
+.chips b{color:var(--ink)}
+.tyb{display:grid;gap:6px;margin-bottom:10px}
+.why1{margin:8px 0;font-size:15px;color:var(--dim)}.why1 b{color:var(--ink)}
+.why1 code{font:600 14px "JetBrains Mono",monospace;color:var(--ink);background:var(--pn2);padding:0 5px;border-radius:4px}
+.el{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
+.el li{display:grid;grid-template-columns:40px minmax(90px,auto) minmax(0,1fr) auto;gap:10px;align-items:baseline;background:var(--pn2);border-radius:9px;padding:6px 10px;font-size:14px;color:var(--dim)}
+.el .sg{font:400 12px Silkscreen,monospace;color:var(--ghost)}
+.el .wd{font:600 16px "JetBrains Mono",monospace;color:var(--ink)}
+.el u.x{color:var(--bad);text-decoration:underline 2px;text-underline-offset:4px}
+.el b{color:var(--ink);font-family:"JetBrains Mono",monospace}
+.el em{font-style:normal;font-size:13px;color:var(--bad)}.el em.okc{color:var(--ac)}
+@media(max-width:600px){.el li{grid-template-columns:34px minmax(0,1fr)}.el li>span:nth-child(3),.el li>em{grid-column:2}}
 .xpgain{margin-left:auto;font-family:Silkscreen,monospace;color:var(--ac2)}
 @media(max-width:560px){.rtop{grid-template-columns:1fr}}
 </style>
@@ -517,7 +533,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 /* ---------- estado ---------- */
 const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
-function agNorm(a){a=a||{};const z=()=>({all:0,start:0,fast:0,acc:0,up:0,pun:0,dig:0,sp:0});return{ks:{...z(),...(a.ks||{})},er:{...z(),...(a.er||{})},th:a.th||[0,0,0],te:a.te||[0,0,0],ty:{adel:0,rep:0,dedo:0,vec:0,mano:0,otro:0,salto:0,...(a.ty||{})}}}
+function agNorm(a){a=a||{};const z=()=>({all:0,start:0,fast:0,acc:0,up:0,pun:0,dig:0,sp:0});return{ks:{...z(),...(a.ks||{})},er:{...z(),...(a.er||{})},th:a.th||[0,0,0],te:a.te||[0,0,0],ty:{adel:0,rep:0,dedo:0,vec:0,mano:0,otro:0,salto:0,nosp:0,...(a.ty||{})}}}
 function fresh(){return{v:1,set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},cf:{},ag:agNorm(),since:'',updated:0}}
 let S=fresh();
 try{const r=localStorage.getItem('racha.v1');if(r)S=norm(JSON.parse(r))}catch(e){}
@@ -846,6 +862,7 @@ function input(ch,pc){
 function kpos(c){const r='EDCB'.indexOf(c[0]);if(r<0)return null;return[r,+c.slice(1)+[0,.5,.75,1.25][r]]}
 function codeOf(ch){if(!ch)return null;const b=ACC[ch]||(ch==='ü'?'u':ch==='Ü'?'U':ch);if(set().layout==='us'&&(ch==='ñ'||ch==='Ñ'))return'B06';return CH[b]?CH[b].c:null}
 function errType(exp,ty){
+ if(exp===' ')return'nosp';
  if(ty===T.target[T.pos+1])return'adel';
  if(T.pos>0&&ty===T.target[T.pos-1])return'rep';
  const a=codeOf(exp),b=codeOf(ty);if(!a||!b||a===b)return'otro';
@@ -870,7 +887,9 @@ function track(exp,ty,now,skip){
  else if(!/[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ\n]/.test(exp))cls.push('pun');
  for(const c of cls){A.ks[c]++;if(!ok)A.er[c]++}
  if(T.c.time>=30){const i=Math.min(2,Math.floor(el/T.c.time*3));A.th[i]++;if(!ok)A.te[i]++}
+ (T.kp=T.kp||[]).push([now,T.pos,ok?1:0]);
  if(!ok){const k=skip?'salto':errType(exp,ty);A.ty[k]++;
+  (T.el=T.el||[]).push({i:T.pos,exp,ty:skip?' ':ty,k,s:el,v:Math.round(loc||avg),ws:T.wStart});
   if(!skip&&exp!==' '&&exp!=='\n'){const m=S.cf[exp]=S.cf[exp]||{};const tk=ty===' '?'␣':ty;m[tk]=(m[tk]||0)+1}}
 }
 function recErr(exp,now){if(exp!==' '&&exp!=='\n')upd(S.k,exp,0);T.errK[exp]=(T.errK[exp]||0)+1}
@@ -943,14 +962,14 @@ function end(){
  const lost=fr.reduce((a,s)=>a+Math.max(0,mb-burst[s])/12,0);
  const costW=lost/5/(dur/60);
  let peaks=0;for(let i=1;i<secs-1;i++)if(burst[i]>mb*1.3&&(erS[i]||erS[i+1]))peaks++;
- const R={wpm,raw,acc,cons,dur,secs,cw,burst,erS,episodes,costW,peaks,mb,ok,err:tot-good,max:T.max,minB:Math.min(...burst.slice(1,secs-1).concat([999]))};
+ const R={pk:Math.max(...rawW.slice(1).concat([0])),wpm,raw,acc,cons,dur,secs,cw,burst,erS,episodes,costW,peaks,mb,ok,err:tot-good,max:T.max,minB:Math.min(...burst.slice(1,secs-1).concat([999]))};
  const fail=T.fail;
  // registro
  const key=pbKey(T.c);let isPb=false;
  if(!fail&&acc>=85&&(!S.pb[key]||wpm>S.pb[key].w)){isPb=!!S.pb[key]||S.tests.length>0;S.pb[key]={w:+wpm.toFixed(1),a:+acc.toFixed(1),d:today()}}
  const xp=fail?5:Math.round(wpm*(acc/100)**2*dur/60*2+(acc>=97?10:0)+T.max/20);
  S.xp+=xp;
- const rec={d:today(),ts:Date.now(),m:T.c.m,l:T.c.code?set().codeLang:set().lang,w:+wpm.toFixed(1),r:+raw.toFixed(1),a:+acc.toFixed(1),c:Math.round(cons),s:Math.round(dur),f:fail?1:0,p:T.plan||'',o:[set().caps,set().punct,set().nums].map(Number).join('')};
+ const rec={pk:Math.round(R.pk),d:today(),ts:Date.now(),m:T.c.m,l:T.c.code?set().codeLang:set().lang,w:+wpm.toFixed(1),r:+raw.toFixed(1),a:+acc.toFixed(1),c:Math.round(cons),s:Math.round(dur),f:fail?1:0,p:T.plan||'',o:[set().caps,set().punct,set().nums].map(Number).join('')};
  S.tests.push(rec);if(S.tests.length>600)S.tests=S.tests.slice(-600);
  if(!S.cal[today()])S.cal[today()]=1;
  rec.x=set().diff==='experto'?1:0;
@@ -972,11 +991,12 @@ function showRes(R,x){
  let pl=T.plan?planInfo(T.plan,true):'';
  if(T.plan&&(S.plan.done[T.plan]||0)>=(blocks().find(x=>x.id===T.plan)||{}).goal){const nx=planNext();pl+=nx?`<br>Siguiente bloque: <b>${esc(nx.n)}</b>. Al darle a "Seguir con el plan" te explico qué hacer.`:'<br>Terminaste los 5 bloques de hoy.'}
  $('res').innerHTML=`<div class="rtop"><div class="rw">${Math.round(R.wpm)}<small>wpm${x.isPb?'<span class="badge">NUEVO PB</span>':''}</small></div>
- <div class="rstats"><div><span>precisión</span><b>${R.acc.toFixed(1)}%</b></div><div><span>raw</span><b>${Math.round(R.raw)}</b></div><div><span>consistencia</span><b>${Math.round(R.cons)}%</b></div><div><span>tiempo</span><b>${Math.round(R.dur)} s</b></div><div><span>combo máximo</span><b>${R.max}</b></div><div><span>errores</span><b>${R.err}</b></div></div></div>
+ <div class="rstats"><div><span>precisión</span><b>${R.acc.toFixed(1)}%</b></div><div><span>raw</span><b>${Math.round(R.raw)}</b></div><div><span>consistencia</span><b>${Math.round(R.cons)}%</b></div><div><span>tiempo</span><b>${Math.round(R.dur)} s</b></div><div><span>combo máximo</span><b>${R.max}</b></div><div><span>errores</span><b>${R.err}</b></div><div><span>pico por segundo</span><b>${Math.round(R.pk)}</b></div></div></div>
  <svg class="chart" id="rchart"></svg>
  <div class="leg"><span><i style="background:var(--ac)"></i>wpm acumulado</span><span><i style="background:var(--ghost)"></i>ráfaga por segundo</span><span><i style="background:var(--bad)"></i>errores y frenazos</span></div>
  <ul class="ins">${ins.map(t=>`<li>${t}</li>`).join('')}</ul>
  ${pl?`<ul class="ins"><li>${pl}</li></ul>`:''}
+ ${T.c.code?'':analysis(R)}
  <div class="ract"><button class="btn" id="r-next">${T.plan?'Seguir con el plan':'Siguiente'}</button><button class="btn alt" id="r-same">Repetir texto</button>${fails.length?'<button class="btn alt" id="r-fails">Practicar las que fallé</button>':''}<span class="xpgain">+${x.xp} XP</span></div>`;
  $('res').classList.add('on');
  drawRes(R);lastR=R;
@@ -984,6 +1004,53 @@ function showRes(R,x){
  if($('r-fails'))$('r-fails').onclick=()=>{const ws=[];for(let i=0;i<30;i++)ws.push(pick(fails));newTest({words:decorate(ws,0),plan:planCur})};
  focusBox();
 }
+const TYN={nosp:'no diste espacio',adel:'te adelantaste a la letra siguiente',rep:'repetiste la letra anterior',vec:'caíste en la tecla de al lado',dedo:'mismo dedo, fila equivocada',mano:'mismo dedo de la otra mano',otro:'otra tecla',salto:'espacio antes de terminar la palabra'};
+const TYW={nosp:'Juntas palabras: cierra cada palabra con el espacio antes de empezar la siguiente.',adel:'Una mano se adelanta a la otra: lee una palabra adelante pero teclea al ritmo del fantasma.',rep:'El dedo rebota o no se levanta a tiempo: suelta cada tecla antes de la siguiente.',vec:'La mano se sale de la fila guía: apoya los índices en F y J antes de cada test.',dedo:'El dedo no mide bien la distancia entre filas: practica esas teclas despacio.',mano:'Tecleas de memoria sin mirar la palabra: lee la palabra completa antes de escribirla.',otro:'Errores dispersos: suele ser ir más rápido de lo que lees.',salto:'Das la palabra por terminada antes de tiempo: termina cada palabra antes del espacio.'};
+function wordAt(i){const t=T.target;let a=i,b=i;while(a>0&&t[a-1]!==' '&&t[a-1]!=='\n')a--;while(b<t.length&&t[b]!==' '&&t[b]!=='\n')b++;return[a,b]}
+function analysis(R){
+ const E=T.el||[],kp=T.kp||[];
+ // estado final de cada error
+ const st=e=>e.exp===' '||e.exp==='\n'?'corregido':T.mk[e.i]===1?'corregido':T.mk[e.i]===4?'saltado':'quedó mal';
+ const cnt={corregido:0,'quedó mal':0,saltado:0};E.forEach(e=>cnt[st(e)]++);
+ // tipos en este test
+ const ty={};E.forEach(e=>ty[e.k]=(ty[e.k]||0)+1);
+ const tys=Object.entries(ty).sort((a,b)=>b[1]-a[1]);
+ const hist=Object.entries(S.ag.ty).sort((a,b)=>b[1]-a[1])[0];
+ // tercios
+ const th=[0,0,0];if(R.dur>=9)E.forEach(e=>th[Math.min(2,Math.floor(e.s/R.dur*3))]++);
+ // dudas: pausas largas sin error antes
+ const gaps=[];for(let j=1;j<kp.length;j++)if(kp[j-1][2])gaps.push(kp[j][0]-kp[j-1][0]);
+ const mg=med(gaps)||200,lim=Math.max(450,mg*3),dud=[];
+ for(let j=1;j<kp.length;j++){const g=kp[j][0]-kp[j-1][0];if(kp[j-1][2]&&g>lim){const[a,b]=wordAt(kp[j][1]);const w=T.target.slice(a,b);if(w.trim())dud.push([w,Math.round(g)])}}
+ // velocidad por palabra
+ const ws=[];let j=0;
+ while(j<kp.length){const[a,b]=wordAt(kp[j][1]);if(T.target[kp[j][1]]===' '||T.target[kp[j][1]]==='\n'){j++;continue}
+  let k=j,bad=false;while(k<kp.length&&kp[k][1]>=a&&kp[k][1]<b){if(!kp[k][2])bad=true;k++}
+  const len=b-a;if(!bad&&len>=3&&j>0&&k-1>j){const dt=kp[k-1][0]-kp[j-1][0];if(dt>0)ws.push([T.target.slice(a,b),len/5/(dt/60000)])}
+  j=Math.max(k,j+1)}
+ const slow=ws.slice().sort((a,b)=>a[1]-b[1]).slice(0,5),fast=ws.length?Math.max(...ws.map(x=>x[1])):0;
+ R.wpk=fast;
+ // filas de errores
+ const row=e=>{const[a,b]=wordAt(e.i);const w=T.target.slice(a,b);const p=e.i-a;
+  const shown=e.exp===' '?esc(w)+'<u class="x">␣</u>':esc(w.slice(0,p))+'<u class="x">'+esc(shw(e.exp))+'</u>'+esc(w.slice(p+1));
+  const extra=[/[áéíóúüÁÉÍÓÚÜ]/.test(e.exp)?'tilde':'',/[A-ZÁÉÍÓÚÑ]/.test(e.exp)?'mayúscula':''].filter(Boolean).join(', ');
+  const f=fingOf(e.exp);
+  return `<li><span class="sg">${Math.floor(e.s)+1} s</span><span class="wd">${shown}</span><span>${e.k==='salto'?'diste <b>espacio</b>':'escribiste <b>'+esc(shw(e.ty))+'</b>'} · ${TYN[e.k]}${extra?' · '+extra:''}${f&&e.k!=='salto'?' · '+FN[f]:''}${e.v?' · ibas a '+e.v+' wpm':''}</span><em class="${st(e)==='corregido'?'okc':''}">${st(e)}</em></li>`};
+ const top=tys[0];
+ let h=`<details class="an" open><summary>Análisis de tus errores</summary>`;
+ if(!E.length)h+=`<p class="sub">Cero errores en este test.${dud.length?'':' Y sin pausas largas.'}</p>`;
+ else{
+  h+=`<div class="chips"><span><b>${E.length}</b> errores</span><span><b>${cnt.corregido}</b> corregidos</span><span><b>${cnt['quedó mal']}</b> quedaron mal</span>${cnt.saltado?`<span><b>${cnt.saltado}</b> saltados</span>`:''}${R.dur>=9?`<span>por tercio del test: <b>${th.join(' · ')}</b></span>`:''}</div>`;
+  h+=`<div class="tyb">${tys.map(([k,n])=>`<div class="bar" style="grid-template-columns:minmax(0,15em) minmax(0,1fr) 34px"><b style="font:600 14px 'Chakra Petch',sans-serif;text-align:left;padding:2px 8px">${esc(TYN[k])}</b><span><i style="width:${n/E.length*100}%"></i></span><em>${n}</em></div>`).join('')}</div>`;
+  h+=`<p class="why1"><b>Lo principal en este test:</b> ${esc(TYN[top[0]])} (${top[1]} de ${E.length}). ${esc(TYW[top[0]])}${hist&&hist[1]>=10?(hist[0]===top[0]?' También es tu error más común en tu historial.':` En tu historial el más común es otro: ${esc(TYN[hist[0]])}.`):''}</p>`;
+  if(R.dur>=9&&E.length>=3){const[a,,c]=th;if(c>=a*2&&c>=2)h+='<p class="why1">Fallaste más al final que al inicio: se te va la concentración o aceleras cuando ya vas cómoda.</p>';else if(a>=c*2&&a>=2)h+='<p class="why1">Fallaste más al inicio: arranca un poco más lento hasta coger ritmo.</p>'}
+  const fe=E.filter(e=>e.v&&R.mb&&e.v>R.mb*1.25).length;if(fe>=2&&fe/E.length>=.35)h+=`<p class="why1">${fe} de tus ${E.length} errores pasaron cuando ibas más de 25% por encima de tu ritmo del test: fueron por acelerar.</p>`;
+  h+=`<ul class="el">${E.slice(0,12).map(row).join('')}</ul>`;
+  if(E.length>12)h+=`<details><summary class="sub">Ver los otros ${E.length-12}</summary><ul class="el">${E.slice(12).map(row).join('')}</ul></details>`;
+ }
+ if(dud.length)h+=`<p class="why1"><b>Dudaste</b> (pausa de más de ${Math.round(lim/100)/10} s sin haber fallado) en ${dud.slice(0,6).map(([w,g])=>`<code>${esc(w)}</code> ${(g/1000).toFixed(1)} s`).join(', ')}. Son palabras que no lees a tiempo: mira la siguiente mientras escribes la actual.</p>`;
+ if(slow.length>=3)h+=`<p class="why1"><b>Tus palabras más lentas:</b> ${slow.map(([w,v])=>`<code>${esc(w)}</code> ${Math.round(v)}`).join(', ')} wpm. La más rápida fue a ${Math.round(fast)} wpm.</p>`;
+ return h+'</details>'}
 let lastR=null;
 const rro2=new ResizeObserver(()=>{if(lastR&&$('res').classList.contains('on'))drawRes(lastR)});rro2.observe($('res'));
 function drawRes(R){
@@ -1208,7 +1275,7 @@ let tab='k',tabAll=false;
 function renderWeak(){
  calcMed();const A=S.ag;
  const kn=Object.entries(S.k).filter(([c])=>c!==' ');const ks=kn.reduce((a,[,m])=>a+m.n,0),ke=kn.reduce((a,[,m])=>a+m.e,0);
- $('p-tot').innerHTML=`<div><span>pulsaciones registradas</span><b>${ks.toLocaleString('es')}</b></div><div><span>errores</span><b>${ke.toLocaleString('es')}</b></div><div><span>precisión total</span><b>${ks?(100-ke/ks*100).toFixed(1):'—'}%</b></div><div><span>tests</span><b>${S.tests.length}</b></div><div><span>desde</span><b style="font-size:18px">${esc(S.since||'—')}</b></div>`;
+ $('p-tot').innerHTML=`<div><span>pulsaciones registradas</span><b>${ks.toLocaleString('es')}</b></div><div><span>errores</span><b>${ke.toLocaleString('es')}</b></div><div><span>precisión total</span><b>${ks?(100-ke/ks*100).toFixed(1):'—'}%</b></div><div><span>tests</span><b>${S.tests.length}</b></div><div><span>pico máximo por segundo</span><b>${Math.max(0,...S.tests.map(t=>t.pk||0))||'—'}</b></div><div><span>desde</span><b style="font-size:18px">${esc(S.since||'—')}</b></div>`;
  const dg=diag();
  $('p-why').innerHTML=dg.length?dg.map((x,i)=>`<div class="wy"><div class="pc">${Math.round(x.p*100)}%<small>de errores</small></div><div><h4>${esc(x.t)}</h4><p>${x.d}</p></div>${x.act?`<button class="btn alt" data-wy="${i}">Practicar</button>`:''}</div>`).join(''):`<p class="empty">${A.er.all<8?'Necesito unos cuantos tests más para ver patrones. El diagnóstico detallado (tipo de error, velocidad, inicio de palabra) cuenta desde hoy.':'No hay un patrón claro: tus errores están repartidos.'}</p>`;
  $('p-why').onclick=e=>{const b=e.target.closest('[data-wy]');if(b)practice(dg[+b.dataset.wy])};
