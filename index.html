@@ -79,6 +79,20 @@ details.more[open] summary{color:var(--ac);border-color:var(--ac)}
 @media(max-width:700px){.panel{left:0;right:auto}}
 </style>
 <main>
+<style>
+.clsb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;transition:opacity .25s}
+body.typing .clsb{opacity:.08}
+.clsb .seg button{font-weight:600}
+.clsb .lab{font-size:14px;color:var(--dim)}
+.clsd{font-size:14px;color:var(--dim)}
+.clsf{background:var(--pn);border:1px solid var(--ac);border-radius:16px;padding:16px;margin-bottom:14px;display:grid;gap:12px}
+.clsf[hidden]{display:none}
+.clsf h3{margin:0;font-size:18px}
+.clsf .row{gap:10px}
+.clsf input[type=text]{padding:8px 10px;border-radius:9px;border:1px solid var(--ln);background:var(--pn2);font-size:16px;min-width:220px}
+</style>
+<div class="clsb" id="clsb"></div>
+<div class="clsf" id="clsf" hidden></div>
 <section class="view" id="v-practicar">
   <div class="cfg" id="cfg">
     <div class="row">
@@ -369,7 +383,7 @@ td.g{color:var(--ac);font-weight:700}
 <section class="view" id="v-progreso" hidden>
   <div class="top">
     <div class="card">
-      <h2>Promedio de tus últimos 10 tests de 60 s</h2>
+      <h2>Promedio de tus últimos 10 tests de 60 s <span id="p-cl" style="color:var(--dim);font-weight:500"></span></h2>
       <div class="avg" id="p-avg">—<small>wpm</small></div>
       <p class="sub" id="p-sub"></p>
       <div class="track" id="p-track"></div>
@@ -386,7 +400,7 @@ td.g{color:var(--ac);font-weight:700}
     <div class="leg"><span><i style="background:var(--ac)"></i>test de cierre del día</span><span><i style="background:var(--ghost)"></i>otros tests de 60 s</span><span><i style="background:var(--ac2)"></i>ruta del plan</span></div>
   </div>
   <div class="card" style="margin-top:20px">
-    <h2>Tus puntos débiles, desde el primer día</h2>
+    <h2>Tus puntos débiles en esta clase, desde el primer día</h2>
     <p class="sub" style="margin:0 0 14px">Todo se acumula: nada se borra con los tests nuevos.</p>
     <div class="tot" id="p-tot"></div>
     <h3 class="h3">Por qué probablemente fallas</h3>
@@ -534,10 +548,16 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ---------- estado ---------- */
 const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
 function agNorm(a){a=a||{};const z=()=>({all:0,start:0,fast:0,acc:0,up:0,pun:0,dig:0,sp:0});return{ks:{...z(),...(a.ks||{})},er:{...z(),...(a.er||{})},th:a.th||[0,0,0],te:a.te||[0,0,0],ty:{adel:0,rep:0,dedo:0,vec:0,mano:0,otro:0,salto:0,nosp:0,...(a.ty||{})}}}
-function fresh(){return{v:1,set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},cf:{},ag:agNorm(),since:'',updated:0}}
+const CLF=['k','b','w','q','cf','ag','tests','days','pb','plan','prog','cyc','since'];
+const BASECL=[{id:'es',n:'Español',lang:'es',caps:0,punct:0,nums:0,tildes:1},{id:'en',n:'Inglés',lang:'en',caps:0,punct:0,nums:0,tildes:1},{id:'num',n:'Números',lang:'es',caps:0,punct:0,nums:1,nr:.55,tildes:1},{id:'sig',n:'Mayúsculas y signos',lang:'es',caps:1,punct:1,nums:0,tildes:1}];
+function clsFresh(){return{k:{},b:{},w:{},q:{},cf:{},ag:agNorm(),tests:[],days:{},pb:{},plan:{date:'',done:{},fails:{}},prog:{start:'',meta:0,ev:0,hist:[]},cyc:{start:'',fix:0},since:''}}
+function clsNorm(c){const f=clsFresh();c={...f,...(c||{})};c.ag=agNorm(c.ag);c.plan={...f.plan,...c.plan};c.prog={...f.prog,...c.prog};c.cyc={...f.cyc,...c.cyc};return c}
+function fresh(){return{v:1,cur:'es',cls:{},defs:BASECL.map(d=>({...d})),set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},cf:{},ag:agNorm(),since:'',updated:0}}
 let S=fresh();
 try{const r=localStorage.getItem('racha.v1');if(r)S=norm(JSON.parse(r))}catch(e){}
-function norm(o){const f=fresh();o={...f,...o};o.set={...DEF,...(o.set||{})};o.plan={...f.plan,...(o.plan||{})};o.cyc={...f.cyc,...(o.cyc||{})};o.prog={...f.prog,...(o.prog||{})};o.daily={...f.daily,...(o.daily||{})};o.cal=o.cal||{};o.ach=o.ach||{};o.cf=o.cf||{};o.ag=agNorm(o.ag);if(!o.since&&o.tests.length)o.since=o.tests[0].d;
+function norm(o){const f=fresh();o={...f,...o};
+ o.defs=[...BASECL.map(d=>({...d})),...(o.defs||[]).filter(d=>d.custom)];if(!o.defs.some(d=>d.id===o.cur))o.cur='es';
+ o.cls=o.cls||{};for(const k of Object.keys(o.cls))o.cls[k]=clsNorm(o.cls[k]);o.set={...DEF,...(o.set||{})};o.plan={...f.plan,...(o.plan||{})};o.cyc={...f.cyc,...(o.cyc||{})};o.prog={...f.prog,...(o.prog||{})};o.daily={...f.daily,...(o.daily||{})};o.cal=o.cal||{};o.ach=o.ach||{};o.cf=o.cf||{};o.ag=agNorm(o.ag);if(!o.since&&o.tests.length)o.since=o.tests[0].d;
  if(o.plan.fails&&!o.plan.strict){for(const[k,a]of Object.entries(o.plan.fails))o.plan.done[k]=a.filter(Boolean).length;if(o.plan.full&&o.cal[o.plan.date]===2)o.cal[o.plan.date]=1;o.plan.full=0;o.plan.strict=1}
  o.tests=(o.tests||[]).filter(t=>t.f||t.w>=10);
  if(o.prog.meta&&o.prog.meta<30){const t=o.tests.filter(x=>x.m==='t60'&&!x.f).slice(-10);o.prog.meta=t.length?clamp(Math.round(t.reduce((a,b)=>a+b.w,0)/t.length),40,98):72;o.set.meta=o.prog.meta}
@@ -549,6 +569,15 @@ function save(sync){S.updated=Date.now();try{localStorage.setItem('racha.v1',JSO
 async function pushDb(){if(!dbRef)return;try{const doc={json:JSON.stringify(S),updated:S.updated};await dbRef.set(doc);if(mirRef)try{await mirRef.set(doc)}catch(e){}setSync('guardado en tu cuenta')}catch(e){setSync('no se pudo guardar en tu cuenta; sigue en este navegador')}}
 function setSync(t){$('sync').textContent=t}
 const set=()=>S.set;
+const curDef=()=>S.defs.find(d=>d.id===S.cur)||S.defs[0];
+function applyDef(){const d=curDef();Object.assign(S.set,{lang:d.lang,caps:!!d.caps,punct:!!d.punct,nums:!!d.nums,tildes:d.tildes!==0,nr:d.nr||(d.nums?.3:0)})}
+function allTests(){return[...S.tests,...Object.values(S.cls).flatMap(c=>c.tests||[])]}
+function switchClass(id){if(id===S.cur||!S.defs.some(d=>d.id===id))return;
+ const keep={};for(const f of CLF)keep[f]=S[f];S.cls[S.cur]=keep;
+ const nx=clsNorm(S.cls[id]);for(const f of CLF)S[f]=nx[f];delete S.cls[id];S.cur=id;
+ applyDef();if(S.set.m==='code')S.set.m='t30';progInit();planCur=null;save(true);syncCfg();renderKb();renderClass();newTest({plan:null});
+ if(!$('v-plan').hidden)renderPlan();if(!$('v-progreso').hidden)renderProg()}
+function descDef(d){return[{es:'español',en:'inglés',mix:'español e inglés'}[d.lang],d.caps?'mayúsculas':'',d.punct?'puntuación':'',d.nums?(d.nr>=.5?'muchos números':'números'):'',d.lang!=='en'&&!d.tildes?'sin tildes':''].filter(Boolean).join(' · ')}
 
 /* ---------- teclados ---------- */
 const FN={lp:'meñique izquierdo',lr:'anular izquierdo',lm:'medio izquierdo',li:'índice izquierdo',lt:'pulgar izquierdo',rt:'pulgar derecho',ri:'índice derecho',rm:'medio derecho',rr:'anular derecho',rp:'meñique derecho'};
@@ -699,7 +728,7 @@ function genWords(n,strength){
 function decorate(ws,strength){
  const st=set();let o=ws.map(w=>st.tildes?w:stripT(w));
  const es=st.lang!=='en';
- if(st.nums)o=o.map(w=>Math.random()<.1?numTok(es):w);
+ if(st.nums)o=o.map(w=>Math.random()<(st.nr||.1)?numTok(es,st.nr>=.5):w);
  if(st.punct){
   const pw=(c,b)=>b*(1+(strength>0?wkK(c)*1.5:0));
   const res=[];let i=0;
@@ -727,7 +756,11 @@ function decorate(ws,strength){
    const up=rest[0].toUpperCase();const p=.14+(strength>0?Math.min(.45,wkK(up)*.25):0);return Math.random()<p?m+cap(rest):w})}
  return o}
 const cap=w=>{const m=w.match(/^[¿¡("]*/)[0];const r=w.slice(m.length);return m+(r?r[0].toUpperCase()+r.slice(1):'')};
-function numTok(es){const r=Math.random();const dec=es?',':'.';
+function numTok(es,rich){const dec=es?',':'.';
+ if(rich&&Math.random()<.45){const q=Math.random();const th=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,es?'.':',');
+  if(q<.2)return '$'+th((1+rnd(999))*(rnd(2)?100:1000));if(q<.35)return String(1+rnd(28)).padStart(2,'0')+'/'+String(1+rnd(12)).padStart(2,'0')+'/'+(2000+rnd(30));
+  if(q<.5)return '3'+rnd(10)+rnd(10)+' '+(100+rnd(900))+' '+(1000+rnd(9000));if(q<.65)return (rnd(50))+'-'+(50+rnd(50));if(q<.8)return th(1000+rnd(999000));return String(rnd(100))}
+ const r=Math.random();
  if(r<.25)return String(1950+rnd(77));if(r<.5)return String(rnd(1000));if(r<.65)return (1+rnd(99))+'%';
  if(r<.8)return rnd(100)+dec+rnd(100);if(r<.9)return (1+rnd(12))+':'+String(rnd(60)).padStart(2,'0');return String(rnd(10000))}
 
@@ -844,7 +877,7 @@ function input(ch,pc){
  const prev=T.pos>0?T.target[T.pos-1]:'';
  if(ok){
   T.mk[T.pos]=1;cs[T.pos]?.classList.add('ok');
-  if(exp!==' '&&exp!=='\n'){upd(S.k,exp,1,dt<2500?dt:0);if(prev&&prev!==' '&&prev!=='\n')upd(S.b,prev+exp,1,dt<2500?dt:0)}
+  if(!isCode&&exp!==' '&&exp!=='\n'){upd(S.k,exp,1,dt<2500?dt:0);if(prev&&prev!==' '&&prev!=='\n')upd(S.b,prev+exp,1,dt<2500?dt:0)}
   T.combo++;T.max=Math.max(T.max,T.combo);T.pos++;
   if(exp===' ')finishWord(T.pos-1);
   if(isCode&&exp==='\n'){while(T.target[T.pos]===' '){T.mk[T.pos]=3;cs[T.pos]?.classList.add('auto');T.pos++}}
@@ -852,7 +885,7 @@ function input(ch,pc){
   if(T.pos>=T.target.length){finishWord(T.pos);afterKey(true);return end()}
   afterKey(true);
  }else{
-  recErr(exp,now);if(prev&&prev!==' '&&exp!==' ')upd(S.b,prev+exp,0);
+  recErr(exp,now);if(!isCode&&prev&&prev!==' '&&exp!==' ')upd(S.b,prev+exp,0);
   T.wErr=true;T.combo=0;T.lastOk=false;T.lastT=now;
   if(set().diff==='experto'){T.fail=true;cs[T.pos]?.classList.add('bad');afterKey(false);return end()}
   if(set().onErr==='detener'||exp===' '||exp==='\n'){const el=cs[T.pos];if(el){el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}
@@ -873,6 +906,7 @@ function errType(exp,ty){
  const fa=FINGER[a],fb=FINGER[b];if(fa&&fb&&fa[0]!==fb[0]&&fa.slice(1)===fb.slice(1))return'mano';
  return'otro'}
 function track(exp,ty,now,skip){
+ if(T.c.code)return;
  if(!S.since)S.since=today();
  const A=S.ag,ok=!skip&&ty===exp,el=(now-T.t0)/1000;
  T.rc=(T.rc||[]);T.rc.push(now);if(T.rc.length>8)T.rc.shift();
@@ -892,7 +926,7 @@ function track(exp,ty,now,skip){
   (T.el=T.el||[]).push({i:T.pos,exp,ty:skip?' ':ty,k,s:el,v:Math.round(loc||avg),ws:T.wStart});
   if(!skip&&exp!==' '&&exp!=='\n'){const m=S.cf[exp]=S.cf[exp]||{};const tk=ty===' '?'␣':ty;m[tk]=(m[tk]||0)+1}}
 }
-function recErr(exp,now){if(exp!==' '&&exp!=='\n')upd(S.k,exp,0);T.errK[exp]=(T.errK[exp]||0)+1}
+function recErr(exp,now){if(!T.c.code&&exp!==' '&&exp!=='\n')upd(S.k,exp,0);T.errK[exp]=(T.errK[exp]||0)+1}
 function finishWord(endIdx){
  if(T.c.code){T.wStart=T.pos;T.wErr=false;return}
  const w=T.target.slice(T.wStart,endIdx).replace(/^[¿¡("]+|[.,;:?!)"]+$/g,'');
@@ -969,7 +1003,7 @@ function end(){
  if(!fail&&acc>=85&&(!S.pb[key]||wpm>S.pb[key].w)){isPb=!!S.pb[key]||S.tests.length>0;S.pb[key]={w:+wpm.toFixed(1),a:+acc.toFixed(1),d:today()}}
  const xp=fail?5:Math.round(wpm*(acc/100)**2*dur/60*2+(acc>=97?10:0)+T.max/20);
  S.xp+=xp;
- const rec={pk:Math.round(R.pk),d:today(),ts:Date.now(),m:T.c.m,l:T.c.code?set().codeLang:set().lang,w:+wpm.toFixed(1),r:+raw.toFixed(1),a:+acc.toFixed(1),c:Math.round(cons),s:Math.round(dur),f:fail?1:0,p:T.plan||'',o:[set().caps,set().punct,set().nums].map(Number).join('')};
+ const rec={cl:S.cur,pk:Math.round(R.pk),d:today(),ts:Date.now(),m:T.c.m,l:T.c.code?set().codeLang:set().lang,w:+wpm.toFixed(1),r:+raw.toFixed(1),a:+acc.toFixed(1),c:Math.round(cons),s:Math.round(dur),f:fail?1:0,p:T.plan||'',o:[set().caps,set().punct,set().nums].map(Number).join('')};
  S.tests.push(rec);if(S.tests.length>600)S.tests=S.tests.slice(-600);
  if(!S.cal[today()])S.cal[today()]=1;
  rec.x=set().diff==='experto'?1:0;
@@ -1162,7 +1196,7 @@ const PH=[{n:'Control',to:80,step:4,d:'Precisión ≥97% y cero frenazos. La vel
 const addD=(ds,n)=>{const d=pd(ds);d.setDate(d.getDate()+n);return dstr(d)};
 const mondayOf=ds=>{const d=pd(ds);d.setDate(d.getDate()-((d.getDay()+6)%7));return dstr(d)};
 function phaseIdx(){const a=avg60()||S.prog.meta-3;return a<80?0:a<90?1:2}
-function progInit(){if(!S.prog.start){const a=avg60();S.prog.start=mondayOf(today());S.prog.meta=a?clamp(Math.round(a),40,98):72;S.prog.ev=0;S.set.meta=S.prog.meta}}
+function progInit(){if(!S.prog.start){const a=avg60();S.prog.start=mondayOf(today());S.prog.meta=a?clamp(Math.round(a),40,98):(S.cur==='es'?72:60);S.prog.ev=0;S.set.meta=S.prog.meta}}
 function weekIdx(){return Math.floor(dayDiff(S.prog.start,today())/7)+1}
 function wkStats(ws){const ds=Array.from({length:7},(_,i)=>addD(ws,i));const cie=ds.map(d=>S.days[d]&&S.days[d].w).filter(Boolean);
  const ts=S.tests.filter(t=>t.d>=ds[0]&&t.d<=ds[6]&&!t.f&&t.m[0]==='t');
@@ -1180,7 +1214,7 @@ function renderRoute(){
  const wd=['L','M','X','J','V','S','D'];
  const cells=st.ds.map((d,i)=>`<div class="${S.cal[d]===2?'full':S.cal[d]?'part':''}${d===today()?' hoy':''}">${wd[i]}<b>${S.days[d]&&S.days[d].w?Math.round(S.days[d].w):'·'}</b></div>`).join('');
  const f=v=>v==null?'—':v.toFixed(1);
- $('route').innerHTML=`<div class="rmeta"><span>Semana ${wk} · fase ${ph+1} de 3, ${PH[ph].n.toLowerCase()}</span><b>${S.prog.meta}</b><small>wpm de meta esta semana · ${esc(PH[ph].d)}</small>
+ $('route').innerHTML=`<div class="rmeta"><span>${esc(curDef().n)} · semana ${wk} · fase ${ph+1} de 3, ${PH[ph].n.toLowerCase()}</span><b>${S.prog.meta}</b><small>wpm de meta esta semana · ${esc(PH[ph].d)}</small>
  <label>Ajustar meta <input type="number" id="meta-in" min="30" max="200" value="${S.prog.meta}" aria-label="Meta de la semana"></label></div>
  <div><div class="wk">${cells}</div>
  <ul class="crit"><li class="${ok.full?'y':''}"><i></i>Sesiones completas<em>${st.full}/4</em></li><li class="${ok.acc?'y':''}"><i></i>Precisión de la semana ≥97%<em>${st.acc==null?'—':st.acc.toFixed(1)+'%'}</em></li><li class="${ok.cie?'y':''}"><i></i>Cierre promedio ≥${S.prog.meta-1}<em>${f(st.cie)}</em></li></ul>
@@ -1210,9 +1244,9 @@ function renderMis(){dReset();$('mis').innerHTML=missions().map(m=>{const v=Math
 function renderCal(){const end=pd(today());end.setDate(end.getDate()+(6-(end.getDay()+6)%7));const st=new Date(end);st.setDate(st.getDate()-7*14+1);
  let h='';for(let d=new Date(st);d<=end;d.setDate(d.getDate()+1)){const k=dstr(d);const v=S.cal[k]||(S.tests.some(t=>t.d===k)?1:0);h+=`<i class="${v===2?'c2':v?'c1':''}${k===today()?' t':''}${k>today()?' fu':''}" title="${k}"></i>`}
  $('calg').innerHTML=h}
-const pb60=()=>Math.max(0,...Object.entries(S.pb).filter(([k])=>k.startsWith('t60')).map(([,v])=>v.w));
+const pb60=()=>Math.max(0,...[S.pb,...Object.values(S.cls).map(c=>c.pb||{})].flatMap(p=>Object.entries(p)).filter(([k])=>k.startsWith('t60')).map(([,v])=>v.w));
 const ACH=[
- ['t1','Primer test','Completa un test',()=>S.tests.length>=1,'1'],
+ ['t1','Primer test','Completa un test',()=>allTests().length>=1,'1'],
  ['ses','Sesión completa','Los 5 bloques en un día',()=>Object.values(S.cal).includes(2),'20'],
  ['r3','Racha de 3','3 días seguidos',()=>streak()>=3,'R3'],
  ['r7','Semana perfecta','7 días seguidos',()=>streak()>=7,'R7'],
@@ -1221,8 +1255,8 @@ const ACH=[
  ['p60','Pulso firme','60 s al 100%',(r)=>r&&r.m==='t60'&&r.a>=100,'100%'],
  ['exp','Cirujano','30 s limpios en experto',(r)=>r&&r.m==='t30'&&!r.f&&r.x,'EX'],
  ['c200','Combo 200','200 teclas sin error',(r,R)=>R&&R.max>=200,'x200'],
- ['up','Sube la meta','Cumple una semana completa',()=>(S.prog.ups||0)>=1,'UP'],
- ['t100','Cien tests','100 tests completados',()=>S.tests.length>=100,'100'],
+ ['up','Sube la meta','Cumple una semana completa',()=>(S.prog.ups||0)+Object.values(S.cls).reduce((a,c)=>a+((c.prog||{}).ups||0),0)>=1,'UP'],
+ ['t100','Cien tests','100 tests completados',()=>allTests().length>=100,'100'],
  ['code','Programadora','Termina un fragmento de código',(r)=>r&&r.m==='code'&&!r.f,'{}']];
 function checkAch(rec,R){for(const[id,n,,f]of ACH)if(!S.ach[id]&&f(rec,R)){S.ach[id]=today();S.xp+=30;toast('LOGRO +30 XP',n)}}
 function hexb(lab,on){return `<svg viewBox="0 0 44 48" aria-hidden="true"><path d="M22 2 41 13v22L22 46 3 35V13z" fill="${on?'var(--ac2)':'var(--pn)'}" stroke="${on?'var(--ac)':'var(--ln)'}" stroke-width="2"/><text x="22" y="29" text-anchor="middle" font-family="Silkscreen,monospace" font-size="${lab.length>3?9:lab.length>2?11:13}" fill="${on?'#1a1200':'var(--dim)'}">${esc(lab)}</text></svg>`}
@@ -1234,7 +1268,7 @@ function avg60(){const t=S.tests.filter(x=>x.m==='t60'&&!x.f&&x.w>=10).slice(-10
 function weekAcc(){const lim=new Date();lim.setDate(lim.getDate()-6);const ls=dstr(lim);const t=S.tests.filter(x=>x.d>=ls&&!x.f&&x.m[0]==='t');return t.length?t.reduce((a,b)=>a+b.a,0)/t.length:null}
 
 /* ---------- progreso ---------- */
-function streak(){const ds=new Set(S.tests.map(t=>t.d));let n=0;const d=new Date();if(!ds.has(dstr(d)))d.setDate(d.getDate()-1);while(ds.has(dstr(d))){n++;d.setDate(d.getDate()-1)}return n}
+function streak(){const ds=new Set([...Object.keys(S.cal),...allTests().map(t=>t.d)]);let n=0;const d=new Date();if(!ds.has(dstr(d)))d.setDate(d.getDate()-1);while(ds.has(dstr(d))){n++;d.setDate(d.getDate()-1)}return n}
 function lvlOf(xp){let l=1;while(xp>=need(l+1))l++;return l}
 const need=l=>Math.round(60*(l-1)**1.7);
 function renderTop(){const l=lvlOf(S.xp);$('lvl').textContent='NV '+l;const a=need(l),b=need(l+1);$('xpbar').style.width=((S.xp-a)/(b-a)*100).toFixed(1)+'%';const sk=streak();$('streak').textContent=sk+(sk===1?' día':' días')}
@@ -1311,6 +1345,7 @@ function practice(x){
 
 function renderProg(){
  calcMed();
+ $('p-cl').textContent='· '+curDef().n;
  const a=avg60();$('p-avg').innerHTML=(a?a.toFixed(1):'—')+'<small>wpm</small>';
  const n60=S.tests.filter(x=>x.m==='t60'&&!x.f).length;
  const pb=Math.max(0,...Object.entries(S.pb).filter(([k])=>k.startsWith('t60')).map(([,v])=>v.w));
@@ -1356,7 +1391,7 @@ function drawProg(){
 }
 const pro=new ResizeObserver(()=>{if(!$('v-progreso').hidden)drawProg()});pro.observe($('pchart'));
 $('bk-copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('bk-msg').textContent='Copiado.'}catch(e){$('bk-txt').value=JSON.stringify(S);$('bk-msg').textContent='No se pudo copiar: quedó en el cuadro, cópialo a mano.'}};
-$('bk-load').onclick=()=>{try{const o=JSON.parse($('bk-txt').value);if(!o||!o.set)throw 0;S=norm(o);save(true);syncCfg();renderKb();renderProg();renderTop();$('bk-msg').textContent='Restaurado.'}catch(e){$('bk-msg').textContent='Eso no parece un respaldo válido.'}};
+$('bk-load').onclick=()=>{try{const o=JSON.parse($('bk-txt').value);if(!o||!o.set)throw 0;S=norm(o);applyDef();renderClass();save(true);syncCfg();renderKb();renderProg();renderTop();$('bk-msg').textContent='Restaurado.'}catch(e){$('bk-msg').textContent='Eso no parece un respaldo válido.'}};
 
 /* ---------- controles ---------- */
 const SEGS={
@@ -1369,7 +1404,7 @@ function seg(k,opts,label){return `<div class="seg" data-k="${k}">${label?`<span
 function syncCfg(){
  $('s-mode').innerHTML=`<span>tiempo</span>`+MODES.slice(0,4).map(([v,t])=>`<button data-v="${v}" aria-pressed="${S.set.m===v}">${t}</button>`).join('')+`<span>palabras</span>`+MODES.slice(4,6).map(([v,t])=>`<button data-v="${v}" aria-pressed="${S.set.m===v}">${t}</button>`).join('')+`<span></span>`+MODES.slice(6).map(([v,t])=>`<button data-v="${v}" aria-pressed="${S.set.m===v}">${t}</button>`).join('');
  const code=S.set.m==='code';
- $('r-text').innerHTML=code?seg('codeLang',SEGS.codeLang):seg('lang',SEGS.lang)+seg('voc',SEGS.voc,'vocabulario')+TOG.map(([k,t])=>`<button class="tg" data-t="${k}" aria-pressed="${S.set[k]}">${t}</button>`).join('');
+ $('r-text').innerHTML=code?seg('codeLang',SEGS.codeLang)+'<span class="clsd">el código no cuenta para las estadísticas de la clase</span>':seg('voc',SEGS.voc,'vocabulario');
  $('panel').innerHTML=[
   `<div class="lb">Dificultad ${seg('diff',[['normal','normal'],['experto','experto']])}</div>`,
   `<div class="lb">Al fallar ${seg('onErr',[['seguir','seguir'],['detener','corregir antes de seguir']])}</div>`,
@@ -1407,6 +1442,34 @@ function renderFocus(){
   const g=$('go-plan');if(g)g.onclick=()=>launchBlock(planNext(),true)}
 }
 
+/* ---------- clases ---------- */
+let clForm=null,clDel=false;
+function renderClass(){const d=curDef();
+ $('clsb').innerHTML=`<span class="lab">Clase</span><div class="seg" id="cl-seg">${S.defs.map(x=>`<button data-cl="${esc(x.id)}" aria-pressed="${x.id===S.cur}">${esc(x.n)}</button>`).join('')}</div><button class="tg" id="cl-new">+ Nueva clase</button>${d.custom?`<button class="tg" id="cl-edit">Editar</button><button class="tg" id="cl-del">${clDel?'¿Seguro? Toca otra vez':'Eliminar'}</button>`:''}<span class="clsd">${esc(descDef(d))} · progreso propio</span>`;
+ const f=$('clsf');if(!clForm){f.hidden=true;return}
+ const v=clForm;f.hidden=false;
+ const tg=(k,t)=>`<button class="tg" data-cf="${k}" aria-pressed="${!!v[k]}">${t}</button>`;
+ f.innerHTML=`<h3>${v.id?'Editar clase':'Nueva clase'}</h3>
+ <div class="row"><input type="text" id="cf-n" maxlength="30" value="${esc(v.n||'')}" placeholder="Nombre, por ejemplo Mezcla total" aria-label="Nombre de la clase">
+ <div class="seg" id="cf-lang">${[['es','español'],['en','inglés'],['mix','mezcla']].map(([k,t])=>`<button data-l="${k}" aria-pressed="${v.lang===k}">${t}</button>`).join('')}</div></div>
+ <div class="row">${tg('caps','Mayúsculas')}${tg('punct','Puntuación')}${tg('nums','Números')}${tg('tildes','Tildes')}</div>
+ <p class="clsd" style="margin:0">${v.id?'Cambiar la mezcla no borra el progreso de esta clase.':'Empieza con su propio progreso, plan y puntos débiles.'}</p>
+ <div class="row"><button class="btn" id="cf-ok">${v.id?'Guardar':'Crear clase'}</button><button class="btn alt" id="cf-no">Cancelar</button></div>`}
+$('clsb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.cl){clDel=false;clForm=null;switchClass(b.dataset.cl);renderClass();return}
+ if(b.id==='cl-new'){clDel=false;clForm={n:'',lang:'es',caps:1,punct:1,nums:1,tildes:1};renderClass();$('cf-n').focus();return}
+ if(b.id==='cl-edit'){clDel=false;clForm={...curDef()};renderClass();return}
+ if(b.id==='cl-del'){if(!clDel){clDel=true;renderClass();return}
+  const id=S.cur;clDel=false;switchClass('es');S.defs=S.defs.filter(d=>d.id!==id);delete S.cls[id];save(true);renderClass();toast('CLASE ELIMINADA','Se borró con su progreso')}});
+$('clsf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!clForm)return;
+ clForm.n=$('cf-n').value;
+ if(b.dataset.l){clForm.lang=b.dataset.l;renderClass();return}
+ if(b.dataset.cf){clForm[b.dataset.cf]=clForm[b.dataset.cf]?0:1;renderClass();return}
+ if(b.id==='cf-no'){clForm=null;renderClass();focusBox();return}
+ if(b.id==='cf-ok'){const v=clForm,n=(v.n||'').trim()||descDef(v);const def={id:v.id||'c'+Date.now().toString(36),n:n.slice(0,30),lang:v.lang,caps:v.caps?1:0,punct:v.punct?1:0,nums:v.nums?1:0,tildes:v.tildes?1:0,custom:1};
+  if(v.id){S.defs=S.defs.map(d=>d.id===v.id?def:d);applyDef();save(true);clForm=null;renderClass();newTest({plan:null})}
+  else{S.defs.push(def);clForm=null;switchClass(def.id);renderClass()}}});
+
 /* ---------- vistas ---------- */
 function show(v){
  ['practicar','plan','progreso'].forEach(x=>{$('v-'+x).hidden=x!==v;$('t-'+x).setAttribute('aria-selected',x===v)});
@@ -1418,7 +1481,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['practicar','plan','progreso'].includes(h))show(h)});
 const rro=new ResizeObserver(()=>{if(T&&!T.done)place()});rro.observe($('tw'));
 
-progInit();syncCfg();renderKb();renderTop();newTest();
+applyDef();progInit();renderClass();syncCfg();renderKb();renderTop();newTest();
 const h0=location.hash.slice(1);if(['plan','progreso'].includes(h0))show(h0);
 document.fonts?.ready.then(()=>place());
 
@@ -1427,7 +1490,7 @@ document.fonts?.ready.then(()=>place());
  const ref=d.doc('data/users/'+id+'/state');
  try{if(await u.isOwner())mirRef=d.doc('progreso/'+id)}catch(e){}
  const snap=await ref.get();dbRef=ref;
- if(snap.exists){const r=snap.data();if((r.updated||0)>(S.updated||0)||(!S.tests.length&&r.json)){try{S=norm(JSON.parse(r.json));try{localStorage.setItem('racha.v1',JSON.stringify(S))}catch(e){}syncCfg();renderKb();renderTop();if(!T||!T.t0)newTest();if(!$('v-progreso').hidden)renderProg();if(!$('v-plan').hidden)renderPlan()}catch(e){}}
+ if(snap.exists){const r=snap.data();if((r.updated||0)>(S.updated||0)||(!S.tests.length&&r.json)){try{S=norm(JSON.parse(r.json));try{localStorage.setItem('racha.v1',JSON.stringify(S))}catch(e){}applyDef();renderClass();syncCfg();renderKb();renderTop();if(!T||!T.t0)newTest();if(!$('v-progreso').hidden)renderProg();if(!$('v-plan').hidden)renderPlan()}catch(e){}}
   else if((S.updated||0)>(r.updated||0))pushDb();}
  else if(!(snap.metadata&&snap.metadata.fromCache)&&S.tests.length)pushDb();
  if(mirRef&&S.tests.length&&!(snap.metadata&&snap.metadata.fromCache))try{await mirRef.set({json:JSON.stringify(S),updated:S.updated})}catch(e){}

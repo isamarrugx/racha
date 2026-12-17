@@ -7,6 +7,8 @@ Entrenador de mecanografía personal, estilo Monkeytype, para llegar a 100 wpm.
 - Modo adaptativo: repite las teclas, combinaciones y palabras en las que más fallas.
 - Teclado en pantalla que marca la siguiente tecla y el dedo (US · Mac, Español, Latinoamericano).
 - Plan diario de 20 minutos con ruta semanal: la meta solo sube si cumples precisión, cierres y sesiones.
+- Clases con progreso separado: Español, Inglés, Números, Mayúsculas y signos, y clases propias que mezclan lo que quieras.
+- Análisis detallado de cada error al terminar cada test.
 - Misiones, logros, XP y racha de días.
 
 Es un solo archivo `index.html`, sin dependencias ni build. Los datos se guardan en el navegador
