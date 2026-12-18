@@ -997,6 +997,7 @@ function end(){
  const costW=lost/5/(dur/60);
  let peaks=0;for(let i=1;i<secs-1;i++)if(burst[i]>mb*1.3&&(erS[i]||erS[i+1]))peaks++;
  const R={pk:Math.max(...rawW.slice(1).concat([0])),wpm,raw,acc,cons,dur,secs,cw,burst,erS,episodes,costW,peaks,mb,ok,err:tot-good,max:T.max,minB:Math.min(...burst.slice(1,secs-1).concat([999]))};
+ {let run=0,mx=0;for(let i=1;i<secs-1;i++){if(burst[i]<mb*.6){run++;mx=Math.max(mx,run)}else run=0}R.slump=mx}
  const fail=T.fail;
  // registro
  const key=pbKey(T.c);let isPb=false;
@@ -1019,6 +1020,7 @@ function showRes(R,x){
  if(x.fail)ins.push('Modo experto: un error terminó el test. Baja el ritmo hasta que salgan 30 s limpios.');
  if(R.episodes)ins.push(`<b>${R.episodes} frenazo${R.episodes>1?'s':''}</b> después de un error: te costaron cerca de <b>${R.costW.toFixed(1)} wpm</b>. Corrige y sigue sin pausa.`);
  else if(R.dur>=20)ins.push('<b>Cero frenazos</b>: te recuperaste de cada error sin caerte.');
+ if(T.plan==='foc'&&cycDay()===2)ins.push(R.slump>=2?`Te quedaste frenada <b>${R.slump} segundos seguidos</b> después de un error (la zona roja de la gráfica). Para que cuente: máximo 1.`:'<b>Te recuperaste bien</b>: ningún frenazo de 2 segundos seguidos.');
  if(R.peaks)ins.push(`<b>${R.peaks} pico${R.peaks>1?'s':''}</b> por encima de ${Math.round(R.mb*1.3)} wpm ${R.peaks>1?'terminaron':'terminó'} en error. Ir parejo es más rápido.`);
  if(topErr.length)ins.push('Fallaste más en '+topErr.map(([c,n])=>`<code>${esc(c==='\n'?'↵':c)}</code> ×${n}`).join(' '));
  if(fails.length&&!T.c.code)ins.push('Palabras que vuelven al repaso: '+fails.map(w=>`<code>${esc(w)}</code>`).join(' '));
@@ -1107,7 +1109,7 @@ function nextAfter(){if(T&&T.plan){const nx=planNext();if(nx){launchBlock(nx);re
 let planCur=null;
 const FOCO={
 1:{n:'Ritmo fijo',d:'Tests de 30 s con el cursor fantasma a tu ritmo meta. No arranques por encima de él.',goal:5,meta:'consistencia ≥85% · precisión ≥98%',cfg:{m:'t30'},pace:'meta',ok:(r)=>r.c>=85&&r.a>=98},
-2:{n:'Recuperarse rápido',d:'Tests de 60 s. Cuando falles, corrige y sigue sin pausa.',goal:3,meta:'ninguna ráfaga bajo 50',cfg:{m:'t60'},ok:(r,R)=>R.minB>=50},
+2:{n:'Recuperarse rápido',d:'Tests de 60 s. Cuando falles, corrige y sigue sin pausa.',goal:3,meta:'nunca 2 segundos seguidos frenada · precisión ≥95%',cfg:{m:'t60'},ok:(r,R)=>R.slump<2&&r.a>=95},
 3:{n:'Vocabulario amplio',d:'Tests de 30 s con las 1000 palabras más comunes: aparecen las combinaciones que de verdad te frenan.',goal:5,meta:'precisión ≥96%',cfg:{m:'t30',voc:1000},ok:r=>r.a>=96},
 4:{n:'Puntos débiles',d:'Lecciones adaptativas extra: el algoritmo te da tus teclas, combinaciones y palabras problema.',goal:6,meta:'precisión ≥96%',cfg:{m:'ad'},ok:r=>r.a>=96},
 5:{n:'Precisión estricta',d:'Tests de 30 s en modo experto: un error y el test se acaba.',goal:3,meta:'3 tests de 30 s al 100%',cfg:{m:'t30',diff:'experto'},ok:r=>!r.f},
@@ -1116,7 +1118,7 @@ const FOCO={
 };
 const HOWF={
 1:m=>[`El cursor amarillo (el fantasma) avanza a tu ritmo meta: <b>${m} wpm</b>.`,'Quédate a su lado todo el test. No lo pases al inicio aunque te sientas rápida: los picos son los que te hacen fallar.','Para que cuente tienes que ir pareja (consistencia ≥85%) y casi sin errores (≥98%).'],
-2:()=>['Test de 60 s normal. Aquí no importa la velocidad sino lo que haces después de un error.','Cuando falles, borra, corrige y sigue de inmediato, sin pararte a pensar.','Cuenta si ningún segundo cae por debajo de 50 wpm (se ve en la gráfica de resultados).'],
+2:()=>['Test de 60 s a un ritmo un poco por debajo de tu máximo. Aquí no importa la velocidad sino lo que haces después de un error.','Cuando falles, borra solo la letra mala y sigue de inmediato: los ojos ya en la palabra siguiente, sin pararte a mirar el error.','Un segundo lento después de corregir es normal y se vale. No cuenta si te quedas frenada <b>2 segundos seguidos</b> (por debajo del 60% de tu ritmo del test) o si bajas de 95%.'],
 3:()=>['Tests de 30 s con las <b>1000</b> palabras más comunes en vez de 200.','Van a salir palabras menos familiares: léelas completas antes de escribirlas.','Para que cuente: precisión ≥96%.'],
 4:()=>['Más lecciones adaptativas, como el bloque de puntos débiles.','Concéntrate en las letras que aparecen en <b>Reforzando</b>, encima del texto.','Para que cuente: precisión ≥96%.'],
 5:()=>['Modo experto: <b>con un solo error el test se termina</b>.','Baja el ritmo lo necesario para llegar a los 30 s sin fallar ni una letra.','Cuenta cada test que termines completo.'],
