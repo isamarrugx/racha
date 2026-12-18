@@ -546,7 +546,7 @@ const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 /* ---------- estado ---------- */
-const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
+const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',phys:'auto',os:'mac',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
 function agNorm(a){a=a||{};const z=()=>({all:0,start:0,fast:0,acc:0,up:0,pun:0,dig:0,sp:0});return{ks:{...z(),...(a.ks||{})},er:{...z(),...(a.er||{})},th:a.th||[0,0,0],te:a.te||[0,0,0],ty:{adel:0,rep:0,dedo:0,vec:0,mano:0,otro:0,salto:0,nosp:0,...(a.ty||{})}}}
 const CLF=['k','b','w','q','cf','ag','tests','days','pb','plan','prog','cyc','since'];
 const BASECL=[{id:'es',n:'Español',lang:'es',caps:0,punct:0,nums:0,tildes:1},{id:'en',n:'Inglés',lang:'en',caps:0,punct:0,nums:0,tildes:1},{id:'num',n:'Números',lang:'es',caps:0,punct:0,nums:1,nr:.55,tildes:1},{id:'sig',n:'Mayúsculas y signos',lang:'es',caps:1,punct:1,nums:0,tildes:1}];
@@ -594,7 +594,7 @@ const FINGER={};
 Object.assign(FINGER,{TAB:'lp',CAPS:'lp',LSH:'lp',RSH:'rp',LALT:'lt',RALT:'rt',SP:'rt',LCMD:'lt',RCMD:'rt',LCTL:'lp',RCTL:'rp',ENT2:'rp'});
 const L=s=>s.split('').map(c=>[c,c.toUpperCase()]);
 const LAY={
-us:{name:'US · Mac',iso:false,acc:'alt',
+us:{name:'US (inglés)',iso:false,acc:'alt',
  E:[['`','~'],['1','!'],['2','@'],['3','#'],['4','$'],['5','%'],['6','^'],['7','&'],['8','*'],['9','('],['0',')'],['-','_'],['=','+']],
  D:[...L('qwertyuiop'),['[','{'],[']','}'],['\\','|']],
  C:[...L('asdfghjkl'),[';',':'],["'",'"']],
@@ -610,11 +610,16 @@ la:{name:'Latinoamericano',iso:true,dead:'D11',
  C:[...L('asdfghjkl'),['ñ','Ñ'],['{','[','^'],['}',']','`']],
  B:[['<','>'],...L('zxcvbnm'),[',',';'],['.',':'],['-','_']]}
 };
+const isoNow=()=>{const p=set().phys;return p==='iso'||(p!=='ansi'&&!!(LAY[set().layout]||LAY.us).iso)};
+const isMac=()=>set().os!=='win';
 function codes(lay){const m={};const pad=n=>String(n).padStart(2,'0');
  lay.E.forEach((k,i)=>m['E'+pad(i)]=k);
  lay.D.forEach((k,i)=>m['D'+pad(i+1)]=k);
  lay.C.forEach((k,i)=>m['C'+pad(i+1)]=k);
  if(lay.iso){m.B00=lay.B[0];lay.B.slice(1).forEach((k,i)=>m['B'+pad(i+1)]=k)}else lay.B.forEach((k,i)=>m['B'+pad(i+1)]=k);
+ const iso=isoNow();
+ if(lay.iso&&!iso){delete m.B00;if(m.C12){m.D13=m.C12;delete m.C12}}
+ if(!lay.iso&&iso&&m.D13){m.C12=m.D13;delete m.D13}
  return m}
 let KM={},CH={};
 function buildMaps(){const lay=LAY[set().layout]||LAY.us;KM=codes(lay);CH={};
@@ -624,6 +629,13 @@ function steps(ch){
  const lay=LAY[set().layout]||LAY.us;
  if(ch===' ')return[[{c:'SP'}]];
  if(ch==='\n')return[[{c:'ENT'}]];
+ if(set().layout==='us'&&!isMac()){ // US internacional en Windows
+  if(ACC[ch])return[[{c:'C11'}],[CH[ACC[ch]]]];
+  if(ch==='ü'||ch==='Ü')return[[{c:'C11',sh:1}],[CH[ch==='ü'?'u':'U']]];
+  if(ch==='ñ'||ch==='Ñ')return[[{c:'E00',sh:1}],[CH[ch==='ñ'?'n':'N']]];
+  if(ch==='¿')return[[{c:'B10',alt:1}]];
+  if(ch==='¡')return[[{c:'E01',alt:1}]];
+ }
  if(set().layout==='us'){
   if(ACC[ch])return[[{c:'D03',alt:1}],[CH[ACC[ch]]]];
   if(ch==='ü'||ch==='Ü')return[[{c:'D07',alt:1}],[CH[ch==='ü'?'u':'U']]];
@@ -641,15 +653,15 @@ function steps(ch){
 function keysOf(st){ // st: {c,sh,alt}
  const f=FINGER[st.c]||'rt',left=f[0]==='l',out=[{c:st.c,f}];
  if(st.sh)out.push({c:left?'RSH':'LSH',f:left?'rp':'lp',mod:1});
- if(st.alt){if(set().layout==='us')out.push({c:left?'RALT':'LALT',f:left?'rt':'lt',mod:1});else out.push({c:'RALT',f:'rt',mod:1})}
+ if(st.alt){if(isMac())out.push({c:left?'RALT':'LALT',f:left?'rt':'lt',mod:1});else out.push({c:'RALT',f:'rt',mod:1})}
  return out}
 const CODEMAP={Backquote:'E00',Minus:'E11',Equal:'E12',BracketLeft:'D11',BracketRight:'D12',Semicolon:'C10',Quote:'C11',IntlBackslash:'B00',Comma:'B08',Period:'B09',Slash:'B10',Space:'SP',Enter:'ENT',Backspace:'BKSP',Tab:'TAB',ShiftLeft:'LSH',ShiftRight:'RSH',AltLeft:'LALT',AltRight:'RALT',MetaLeft:'LCMD',MetaRight:'RCMD',CapsLock:'CAPS',ControlLeft:'LCTL',ControlRight:'RCTL'};
 '1234567890'.split('').forEach((d,i)=>CODEMAP['Digit'+d]='E'+String(i+1).padStart(2,'0'));
 ['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].forEach((r,ri)=>r.split('').forEach((l,i)=>CODEMAP['Key'+l]='DCB'[ri]+String(i+1).padStart(2,'0')));
-function physCode(e){if(e.code==='Backslash')return LAY[set().layout]?.iso?'C12':'D13';return CODEMAP[e.code]}
+function physCode(e){if(e.code==='Backslash')return isoNow()?'C12':'D13';return CODEMAP[e.code]}
 
 function renderKb(){
- buildMaps();const lay=LAY[set().layout]||LAY.us;
+ buildMaps();const lay={iso:isoNow()};
  const K=(c,w,lab,cls='')=>{const k=KM[c];const f=FINGER[c];let base=lab,sh='';
   if(k){base=/[a-zñç]/.test(k[0])?k[0].toUpperCase():k[0];sh=/[a-zñç]/.test(k[0])?'':k[1]||''}
   return `<div class="k ${cls}${sh?' sp2':''}${c==='C04'||c==='C07'?' bump':''}" data-c="${c}" data-s="${esc(sh)}" style="--w:${w};--fc:var(${FC[f]||'--th'})">${esc(base)}</div>`};
@@ -662,8 +674,8 @@ function renderKb(){
  rC+=lay.iso?K('C12',1)+K('ENT2',1.25,'','fx'):K('ENT',2.25,'↵','fx');
  rB=lay.iso?K('LSH',1.25,'⇧','fx')+K('B00',1):K('LSH',2.25,'⇧','fx');
  for(let i=1;i<=10;i++)rB+=K('B'+num(i),1);rB+=K('RSH',2.75,'⇧','fx');
- const alt=set().layout==='us'?'⌥':'alt';
- const rA=K('LCTL',1.25,'ctrl','fx')+K('LALT',1.25,alt,'fx')+K('LCMD',1.5,'⌘','fx')+K('SP',6.5,'')+K('RCMD',1.5,'⌘','fx')+K('RALT',1.25,set().layout==='us'?'⌥':'alt gr','fx')+K('RCTL',1.75,'','fx');
+ const mac=isMac();
+ const rA=K('LCTL',1.25,'ctrl','fx')+K('LALT',1.25,mac?'⌥':'alt','fx')+K('LCMD',1.5,mac?'⌘':'win','fx')+K('SP',6.5,'')+K('RCMD',1.5,mac?'⌘':'','fx')+K('RALT',1.25,mac?'⌥':(set().layout==='us'?'alt':'alt gr'),'fx')+K('RCTL',1.75,'','fx');
  $('kb').innerHTML=[rE,rD,rC,rB,rA].map(r=>`<div class="kr">${r}</div>`).join('');
  kEls={};$('kb').querySelectorAll('.k').forEach(el=>kEls[el.dataset.c]=el);
  $('kb').classList.toggle('heat',set().heat);
@@ -684,7 +696,7 @@ function hint(){
  const ks=cur.flatMap(s=>s?keysOf(s):[]);
  ks.forEach(k=>kEls[k.c]?.classList.add('nx'));
  if(st.length>1&&compStep===0)st[1].flatMap(s=>s?keysOf(s):[]).forEach(k=>kEls[k.c]?.classList.add('nx2'));
- const nm=k=>k.c==='SP'?'espacio':k.c.endsWith('SH')?'⇧':k.c.endsWith('ALT')?(set().layout==='us'?'⌥':'alt gr'):k.c==='ENT'?'enter':(()=>{const v=KM[k.c]?.[0]||'';return /[a-zñ]/.test(v)?v.toUpperCase():v})();
+ const nm=k=>k.c==='SP'?'espacio':k.c.endsWith('SH')?'⇧':k.c.endsWith('ALT')?(isMac()?'⌥':'alt gr'):k.c==='ENT'?'enter':(()=>{const v=KM[k.c]?.[0]||'';return /[a-zñ]/.test(v)?v.toUpperCase():v})();
  const desc=ks.slice().reverse().map(k=>`<b>${esc(nm(k))}</b> ${FN[k.f]}`).join(' + ');
  const then=st.length>1&&compStep===0?' · luego <b>'+esc(st[1].flatMap(s=>s?keysOf(s):[]).reverse().map(nm).join(' + '))+'</b>':'';
  $('fing').innerHTML=desc+then;
@@ -1412,7 +1424,10 @@ function syncCfg(){
   `<div class="lb">Al fallar ${seg('onErr',[['seguir','seguir'],['detener','corregir antes de seguir']])}</div>`,
   `<div class="lb">Cursor fantasma ${seg('pace',[['off','apagado'],['meta','ritmo meta'],['pb','mi PB']])}</div>`,
   `<div class="lb">Ritmo meta (wpm) <input type="number" id="in-meta" min="30" max="200" value="${S.set.meta}"></div>`,
-  `<div class="lb">Teclado ${seg('layout',Object.entries(LAY).map(([k,v])=>[k,v.name]))}</div>`,
+  `<div class="lb">Distribución ${seg('layout',Object.entries(LAY).map(([k,v])=>[k,v.name]))}</div>`,
+  `<div class="lb">Forma del teclado ${seg('phys',[['auto','automática'],['ansi','ANSI (EE. UU.)'],['iso','ISO (tecla extra junto a la Z)']])}</div>`,
+  `<div class="lb">Sistema ${seg('os',[['mac','Mac'],['win','Windows']])}</div>`,
+  `<p class="clsd" style="margin:0">Mac con teclado en inglés y distribución latinoamericana: <b>Latinoamericano · ANSI · Mac</b>.</p>`,
   `<div class="lb">Mostrar ${['kb:teclado','heat:mapa de calor','live:wpm en vivo','sound:sonido'].map(x=>{const[k,t]=x.split(':');return`<button class="tg" data-t="${k}" aria-pressed="${S.set[k]}">${t}</button>`}).join('')}</div>`,
   `<div class="lb">Refuerzo en tests normales ${seg('boost',[['false','no'],['true','sí']])}</div>`
  ].join('');
@@ -1423,7 +1438,7 @@ function onCfg(e){
  const sg=b.closest('.seg');let regen=true;
  if(b.dataset.t){const k=b.dataset.t;S.set[k]=!S.set[k];if(['kb','heat','live','sound'].includes(k))regen=false}
  else if(sg&&sg.id==='s-mode')S.set.m=b.dataset.v;
- else if(sg){const k=sg.dataset.k;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';else if(k==='voc')v=+v;S.set[k]=v;if(['pace','layout'].includes(k))regen=k==='layout'?false:false}
+ else if(sg){const k=sg.dataset.k;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';else if(k==='voc')v=+v;S.set[k]=v;if(['pace','layout','phys','os'].includes(k))regen=false}
  save(true);syncCfg();renderKb();
  if(regen)newTest({plan:null});else{hud();focusBox()}
 }
