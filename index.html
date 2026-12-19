@@ -171,7 +171,18 @@ body.typing .car{animation:none}
     <div class="blur">Haz clic aquí o pulsa una tecla para seguir</div>
   </div>
   <textarea id="hin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Entrada de texto"></textarea>
-  <p class="tips"><kbd>tab</kbd> texto nuevo · <kbd>esc</kbd> reiniciar · <kbd>⌥ ⌫</kbd> borra la palabra · <kbd>enter</kbd> siguiente en resultados</p>
+  <p class="tips"><kbd>tab</kbd> texto nuevo · <kbd>esc</kbd> reiniciar · <kbd>⌥ ⌫</kbd> borra la palabra · <kbd>enter</kbd> siguiente en resultados · <button class="lnk" id="sc-open">todos los atajos</button></p>
+<style>
+.lnk{border:0;background:none;color:var(--ac);font:inherit;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.sc{display:none;margin-top:10px;background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:16px 18px}
+.sc.on{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.sc h3{margin:0 0 8px;font-size:16px;color:var(--ac2)}
+.sc dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:baseline;font-size:15px}
+.sc dt{white-space:nowrap}.sc dd{margin:0;color:var(--dim)}
+.sc kbd{font:600 13px "JetBrains Mono",monospace;background:var(--pn2);border:1px solid var(--ln);border-radius:5px;padding:1px 6px;color:var(--ink)}
+.sc p{grid-column:1/-1;margin:0;font-size:14px;color:var(--dim)}
+</style>
+  <div class="sc" id="sc"></div>
 
 <style>
 .res{display:none;margin-top:10px;background:var(--pn);border:1px solid var(--ln);border-radius:18px;padding:clamp(16px,2.5vw,26px)}
@@ -852,7 +863,7 @@ $('hin').addEventListener('keydown',e=>{
  if(e.key==='Tab'){e.preventDefault();newTest({plan:planCur});return}
  if(e.key==='Escape'){e.preventDefault();newTest({same:true,plan:planCur});return}
  if(T.done){if(e.key==='Enter'){e.preventDefault();nextAfter()}else e.preventDefault();return}
- if(e.key==='Backspace'){e.preventDefault();back(e.altKey||e.ctrlKey||e.metaKey);return}
+ if(e.key==='Backspace'){e.preventDefault();const w=e.altKey||e.ctrlKey||e.metaKey;if(T.t0){if(w)T.bsW=(T.bsW||0)+1;else T.bsRun=(T.bsRun||0)+1}back(w);return}
  if(e.key==='Enter'){e.preventDefault();if(T.c.code)input('\n',pc);return}
  if(e.key==='Dead')return;
 });
@@ -888,6 +899,7 @@ function input(ch,pc){
  if(!T||T.done||briefOpen)return;
  if(T.pos>=T.target.length)return;
  const now=performance.now();if(!T.t0)start();
+ if(T.bsRun){(T.bsRuns=T.bsRuns||[]).push(T.bsRun);T.bsRun=0}
  const exp=T.target[T.pos];const dt=T.lastOk?now-T.lastT:0;
  const isCode=T.c.code;
  if(ch===' '&&exp!==' '&&!isCode&&set().onErr==='seguir'&&T.pos>T.wStart){
@@ -947,7 +959,7 @@ function track(exp,ty,now,skip){
  if(T.c.time>=30){const i=Math.min(2,Math.floor(el/T.c.time*3));A.th[i]++;if(!ok)A.te[i]++}
  (T.kp=T.kp||[]).push([now,T.pos,ok?1:0]);
  if(!ok){const k=skip?'salto':errType(exp,ty);A.ty[k]++;
-  (T.el=T.el||[]).push({i:T.pos,exp,ty:skip?' ':ty,k,s:el,v:Math.round(loc||avg),ws:T.wStart});
+  (T.el=T.el||[]).push({t:now,i:T.pos,exp,ty:skip?' ':ty,k,s:el,v:Math.round(loc||avg),ws:T.wStart});
   if(!skip&&exp!==' '&&exp!=='\n'){const m=S.cf[exp]=S.cf[exp]||{};const tk=ty===' '?'␣':ty;m[tk]=(m[tk]||0)+1}}
 }
 function recErr(exp,now){if(!T.c.code&&exp!==' '&&exp!=='\n')upd(S.k,exp,0);T.errK[exp]=(T.errK[exp]||0)+1}
@@ -1110,6 +1122,18 @@ function analysis(R){
   h+=`<ul class="el">${E.slice(0,12).map(row).join('')}</ul>`;
   if(E.length>12)h+=`<details><summary class="sub">Ver los otros ${E.length-12}</summary><ul class="el">${E.slice(12).map(row).join('')}</ul></details>`;
  }
+ {const runs=T.bsRuns||[],one=runs.filter(x=>x===1).length,multi=runs.filter(x=>x>=2),bw=T.bsW||0;
+  const rec=E.filter(e=>e.k!=='salto').map(e=>{const nx=kp.find(q=>q[0]>e.t&&q[2]&&q[1]>=e.i);return nx?nx[0]-e.t:0}).filter(x=>x>0&&x<5000);
+  if(runs.length||bw||rec.length){const mk=isMac()?'⌥⌫':'Ctrl + ⌫';
+   let t=`<b>Cómo corregiste:</b> `;const parts=[];
+   if(rec.length)parts.push(`tardaste en promedio <b>${(rec.reduce((a,b)=>a+b,0)/rec.length/1000).toFixed(2)} s</b> en volver a escribir bien después de cada error (el peor: ${(Math.max(...rec)/1000).toFixed(1)} s)`);
+   if(one)parts.push(`${one} ${one>1?'veces':'vez'} con un solo borrar`);
+   if(multi.length)parts.push(`${multi.length} ${multi.length>1?'veces':'vez'} con varios borrados seguidos (hasta ${Math.max(...multi)})`);
+   if(bw)parts.push(`${bw} con ${mk}`);
+   t+=parts.join(' · ')+'.';
+   if(multi.filter(x=>x>=3).length)t+=` Cuando tengas que borrar 3 letras o más, <b>${mk}</b> borra la palabra entera de un golpe y la reescribes más rápido.`;
+   else if(rec.length&&rec.reduce((a,b)=>a+b,0)/rec.length>900)t+=' Para bajar ese tiempo: borra y sigue sin mirar dónde fue el error.';
+   h+=`<p class="why1">${t}</p>`}}
  if(dud.length)h+=`<p class="why1"><b>Dudaste</b> (pausa de más de ${Math.round(lim/100)/10} s sin haber fallado) en ${dud.slice(0,6).map(([w,g])=>`<code>${esc(w)}</code> ${(g/1000).toFixed(1)} s`).join(', ')}. Son palabras que no lees a tiempo: mira la siguiente mientras escribes la actual.</p>`;
  if(slow.length>=3)h+=`<p class="why1"><b>Tus palabras más lentas:</b> ${slow.map(([w,v])=>`<code>${esc(w)}</code> ${Math.round(v)}`).join(', ')} wpm. La más rápida fue a ${Math.round(fast)} wpm.</p>`;
  return h+'</details>'}
@@ -1144,7 +1168,7 @@ const FOCO={
 };
 const HOWF={
 1:m=>[`El cursor amarillo (el fantasma) avanza a tu ritmo meta: <b>${m} wpm</b>.`,'Quédate a su lado todo el test. No lo pases al inicio aunque te sientas rápida: los picos son los que te hacen fallar.','Para que cuente tienes que ir pareja (consistencia ≥85%) y casi sin errores (≥98%).'],
-2:()=>['Test de 60 s a un ritmo un poco por debajo de tu máximo. Aquí no importa la velocidad sino lo que haces después de un error.','Cuando falles, borra solo la letra mala y sigue de inmediato: los ojos ya en la palabra siguiente, sin pararte a mirar el error.','Un segundo lento después de corregir es normal y se vale. No cuenta si te quedas frenada <b>2 segundos seguidos</b> (por debajo del 60% de tu ritmo del test) o si bajas de 95%.'],
+2:()=>['Test de 60 s a un ritmo un poco por debajo de tu máximo. Aquí no importa la velocidad sino lo que haces después de un error.','Cuando falles, borra solo la letra mala y sigue de inmediato: los ojos ya en la palabra siguiente, sin pararte a mirar el error.',`Si el error quedó 3 letras atrás o más, usa <b>${isMac()?'⌥⌫':'Ctrl + ⌫'}</b>: borra la palabra entera de un golpe y la reescribes. Es más rápido que borrar letra por letra.`,'Un segundo lento después de corregir es normal y se vale. No cuenta si te quedas frenada <b>2 segundos seguidos</b> (por debajo del 60% de tu ritmo del test) o si bajas de 95%.'],
 3:()=>['Tests de 30 s con las <b>1000</b> palabras más comunes en vez de 200.','Van a salir palabras menos familiares: léelas completas antes de escribirlas.','Para que cuente: precisión ≥96%.'],
 4:()=>['Más lecciones adaptativas, como el bloque de puntos débiles.','Concéntrate en las letras que aparecen en <b>Reforzando</b>, encima del texto.','Para que cuente: precisión ≥96%.'],
 5:()=>['Modo experto: <b>con un solo error el test se termina</b>.','Baja el ritmo lo necesario para llegar a los 30 s sin fallar ni una letra.','Cuenta cada test que termines completo.'],
@@ -1505,6 +1529,16 @@ function renderFocus(){
   f.innerHTML=(curDef().thumbs?`Pulgares · etapa ${thStage()+1}: ${esc(TH[thStage()].n)}${lg} · `:'')+(nx?`Plan de hoy: ${nb}/${blocks().length} bloques · sigue <b>${esc(nx.n)}</b> <button class="tg" id="go-plan">Seguir el plan</button>`:'Plan de hoy completo')+(wl.length?` · puntos débiles: ${wl.slice(0,4).map(x=>`<b>${esc(x)}</b>`).join('')}`:'');
   const g=$('go-plan');if(g)g.onclick=()=>launchBlock(planNext(),true)}
 }
+
+/* ---------- atajos ---------- */
+function renderSC(){const m=isMac(),K=a=>a.split(' ').map(x=>`<kbd>${esc(x)}</kbd>`).join(' ');
+ const dl=rows=>`<dl>${rows.map(([k,d])=>`<dt>${K(k)}</dt><dd>${d}</dd>`).join('')}</dl>`;
+ $('sc').innerHTML=`<div><h3>En Racha</h3>${dl([['tab','texto nuevo'],['esc','repetir el mismo texto'],['enter','siguiente, en resultados y en las instrucciones'],[m?'⌥ ⌫':'ctrl ⌫','borrar la palabra'],['⌫','borrar una letra']])}</div>
+ <div><h3>Corregir rápido (sirven en casi todo ${m?'el Mac':'Windows'})</h3>${dl(m?[['⌫','una letra hacia atrás'],['⌥ ⌫','la palabra anterior'],['⌘ ⌫','hasta el inicio de la línea'],['fn ⌫','una letra hacia adelante'],['⌥ fn ⌫','la palabra de adelante']]:[['⌫','una letra hacia atrás'],['ctrl ⌫','la palabra anterior'],['supr','una letra hacia adelante'],['ctrl supr','la palabra de adelante']])}</div>
+ <div><h3>Moverte sin el mouse</h3>${dl(m?[['⌥ ← ⌥ →','saltar de palabra en palabra'],['⌘ ← ⌘ →','inicio o fin de la línea'],['⌥ ⇧ ←','seleccionar la palabra anterior'],['⌘ z','deshacer']]:[['ctrl ← ctrl →','saltar de palabra en palabra'],['inicio fin','inicio o fin de la línea'],['ctrl ⇧ ←','seleccionar la palabra anterior'],['ctrl z','deshacer']])}</div>
+ <div><h3>En Monkeytype</h3>${dl([['tab enter','reiniciar el test'],['esc','menú de comandos'],[m?'⌥ ⌫':'ctrl ⌫','borrar la palabra']])}</div>
+ <p><b style="color:var(--ink)">Cuándo usar cada uno:</b> si el error está en la última letra, un solo ⌫. Si te das cuenta 3 letras después o más, ${m?'⌥⌫':'Ctrl + ⌫'} y reescribe la palabra completa: es más rápido que borrar letra por letra y no rompes el ritmo.</p>`}
+$('sc-open').addEventListener('click',()=>{const o=!$('sc').classList.contains('on');if(o)renderSC();$('sc').classList.toggle('on',o);$('sc-open').textContent=o?'ocultar atajos':'todos los atajos';focusBox()});
 
 /* ---------- clases ---------- */
 let clForm=null,clDel=false;
