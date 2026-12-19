@@ -561,7 +561,7 @@ const med=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
 /* ---------- estado ---------- */
-const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',phys:'auto',os:'mac',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
+const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',phys:'auto',os:'mac',thAlt:'alt',thMarks:'pul',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
 function agNorm(a){a=a||{};const z=()=>({all:0,start:0,fast:0,acc:0,up:0,pun:0,dig:0,sp:0});return{ks:{...z(),...(a.ks||{})},er:{...z(),...(a.er||{})},th:a.th||[0,0,0],te:a.te||[0,0,0],ty:{adel:0,rep:0,dedo:0,vec:0,mano:0,otro:0,salto:0,nosp:0,...(a.ty||{})}}}
 const CLF=['k','b','w','q','cf','ag','tests','days','pb','plan','prog','cyc','since','th'];
 const BASECL=[{id:'es',n:'Español',lang:'es',caps:0,punct:0,nums:0,tildes:1},{id:'en',n:'Inglés',lang:'en',caps:0,punct:0,nums:0,tildes:1},{id:'num',n:'Números',lang:'es',caps:0,punct:0,nums:1,nr:.55,tildes:1},{id:'sig',n:'Mayúsculas y signos',lang:'es',caps:1,punct:1,nums:0,tildes:1},{id:'pul',n:'Pulgares',lang:'es',caps:0,punct:0,nums:0,tildes:1,thumbs:1}];
@@ -642,7 +642,7 @@ function buildMaps(){const lay=LAY[set().layout]||LAY.us;KM=codes(lay);CH={};
 const ACC={'á':'a','é':'e','í':'i','ó':'o','ú':'u','Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U'};
 function steps(ch){
  const lay=LAY[set().layout]||LAY.us;
- if(ch===' ')return[[{c:'SP',th:curDef().thumbs&&T&&T.pos>0?thumbFor(T.target[T.pos-1]):''}]];
+ if(ch===' ')return[[{c:'SP',th:(curDef().thumbs||set().thAlt!=='der')&&T&&T.pos>0?thumbFor(T.target[T.pos-1]):''}]];
  if(ch==='\n')return[[{c:'ENT'}]];
  if(set().layout==='us'&&!isMac()){ // US internacional en Windows
   if(ACC[ch])return[[{c:'C11'}],[CH[ACC[ch]]]];
@@ -734,7 +734,7 @@ function weakList(n=6){calcMed();
 
 const strip=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC');
 function stripT(w){return w.replace(/[áéíóúüÁÉÍÓÚÜ]/g,c=>strip(c))}
-let thCfg=null;
+let thCfg=null,markOn=false;
 function genThumb(n,gen){const st=set(),pool=WORDS[st.lang==='en'?'en':'es'].slice(0,st.voc).map(w=>st.tildes?w:stripT(w));
  const P=gen==='short'?pool.filter(w=>w.length>=2&&w.length<=4):pool.filter(w=>w.length>=2);
  if(gen!=='alt'){const o=[];for(let i=0;i<n;i++){let w=pick(P);if(o.length&&o[o.length-1]===w)w=pick(P);o.push(w)}return o}
@@ -804,6 +804,7 @@ function cfgOf(){const st=set();const m=st.m;return{m,time:m[0]==='t'?+m.slice(1
 function newTest(opts={}){
  const c=cfgOf();let words=null,target;
  thCfg=null;if(curDef().thumbs&&!c.code){const b=opts.plan?blocks().find(x=>x.id===opts.plan):null,st=TH[thStage()];thCfg={gen:b?b.gen:st.gen,marks:b?b.marks:st.marks}}
+ markOn=!c.code&&(thCfg?!!thCfg.marks:set().thMarks==='all');
  if(c.code&&opts.same&&T)target=T.target;
  else if(c.code){target=pick(CODE[set().codeLang]||CODE.python);if(T&&T.target===target&&CODE[set().codeLang].length>1)target=pick(CODE[set().codeLang].filter(x=>x!==T.target))}
  else{
@@ -822,7 +823,7 @@ function newTest(opts={}){
 }
 let cs=[];
 function renderText(){
- const tw=$('tw'),tx=$('tx');tw.classList.toggle('code',T.c.code);tw.classList.toggle('th',!!(thCfg&&thCfg.marks));
+ const tw=$('tw'),tx=$('tx');tw.classList.toggle('code',T.c.code);tw.classList.toggle('th',markOn);
  tx.innerHTML='';cs=[];appendSpans(0);tx.style.transform='';place();
 }
 function appendSpans(from){
@@ -831,7 +832,7 @@ function appendSpans(from){
   for(;i<t.length;i++){const ch=t[i];html+=ch==='\n'?'<span class="c nl">↵</span><br>':`<span class="c">${ch===' '?' ':esc(ch)}</span>`}
  }else{
   let w='';
-  for(;i<t.length;i++){const ch=t[i];if(ch===' '){html+=`<span class="w">${w}</span><span class="c${thCfg&&i>0?' s'+thumbFor(t[i-1]):''}"> </span>`;w=''}else w+=`<span class="c">${esc(ch)}</span>`}
+  for(;i<t.length;i++){const ch=t[i];if(ch===' '){html+=`<span class="w">${w}</span><span class="c${i>0?' s'+thumbFor(t[i-1]):''}"> </span>`;w=''}else w+=`<span class="c">${esc(ch)}</span>`}
   if(w)html+=`<span class="w">${w}</span>`}
  const tmp=document.createElement('div');tmp.innerHTML=html;
  const frag=document.createDocumentFragment();while(tmp.firstChild)frag.appendChild(tmp.firstChild);tx.appendChild(frag);
@@ -1497,6 +1498,8 @@ function syncCfg(){
   `<div class="lb">Distribución ${seg('layout',Object.entries(LAY).map(([k,v])=>[k,v.name]))}</div>`,
   `<div class="lb">Forma del teclado ${seg('phys',[['auto','automática'],['ansi','ANSI (EE. UU.)'],['iso','ISO (tecla extra junto a la Z)']])}</div>`,
   `<div class="lb">Sistema ${seg('os',[['mac','Mac'],['win','Windows']])}</div>`,
+  `<div class="lb">Pulgar del espacio ${seg('thAlt',[['alt','alternar'],['der','siempre derecho']])}</div>`,
+  `<div class="lb">Marcas de pulgar en el texto ${seg('thMarks',[['pul','solo en Pulgares'],['all','en todas las clases']])}</div>`,
   `<p class="clsd" style="margin:0">Mac con teclado en inglés y distribución latinoamericana: <b>Latinoamericano · ANSI · Mac</b>.</p>`,
   `<div class="lb">Mostrar ${['kb:teclado','heat:mapa de calor','live:wpm en vivo','sound:sonido'].map(x=>{const[k,t]=x.split(':');return`<button class="tg" data-t="${k}" aria-pressed="${S.set[k]}">${t}</button>`}).join('')}</div>`,
   `<div class="lb">Refuerzo en tests normales ${seg('boost',[['false','no'],['true','sí']])}</div>`
@@ -1508,7 +1511,7 @@ function onCfg(e){
  const sg=b.closest('.seg');let regen=true;
  if(b.dataset.t){const k=b.dataset.t;S.set[k]=!S.set[k];if(['kb','heat','live','sound'].includes(k))regen=false}
  else if(sg&&sg.id==='s-mode')S.set.m=b.dataset.v;
- else if(sg){const k=sg.dataset.k;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';else if(k==='voc')v=+v;S.set[k]=v;if(['pace','layout','phys','os'].includes(k))regen=false}
+ else if(sg){const k=sg.dataset.k;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';else if(k==='voc')v=+v;S.set[k]=v;if(['pace','layout','phys','os','thAlt'].includes(k))regen=false}
  save(true);syncCfg();renderKb();
  if(regen)newTest({plan:null});else{hud();focusBox()}
 }
@@ -1520,13 +1523,13 @@ function renderFocus(){
  if(T&&T.c.code){f.innerHTML=`Código en ${esc(SEGS.codeLang.find(x=>x[0]===set().codeLang)[1])}: <b>enter</b> salta la sangría sola`;return}
  const wl=weakList();
  const ad=T&&T.c.ad;
- const lg=thCfg&&thCfg.marks?' · espacio con pulgar <b style="background:var(--lp);color:#120c22">izquierdo</b> <b style="background:var(--ri);color:#120c22">derecho</b>':'';
+ const lg=markOn?' · espacio con pulgar <b style="background:var(--lp);color:#120c22">izquierdo</b> <b style="background:var(--ri);color:#120c22">derecho</b>':'';
  if((ad||set().boost)&&!(T&&T.plan))f.innerHTML=wl.length?`Reforzando ${wl.map(x=>`<b>${esc(x)}</b>`).join('')}${Object.keys(S.q).length?` · ${Object.keys(S.q).length} palabras en repaso`:''}`:'Reforzando: el algoritmo aprende tus puntos débiles con cada test';
  else if(T&&T.plan){const bs=blocks(),i=bs.findIndex(x=>x.id===T.plan),b=bs[i];
   f.innerHTML=b?`Bloque ${i+1} de ${bs.length} · <b>${esc(b.n)}</b> · para que cuente: ${esc(b.meta)} · ${Math.min(S.plan.done[b.id]||0,b.goal)}/${b.goal} válidos <button class="tg" id="br-open">¿Qué hago?</button>${lg}${T.c.ad&&wl.length?'<br>Reforzando '+wl.map(x=>`<b>${esc(x)}</b>`).join(''):''}`:'';
   const o=$('br-open');if(o)o.onclick=()=>openBrief(T.plan)}
  else{planReset();const nb=blocks().filter(b=>(S.plan.done[b.id]||0)>=b.goal).length,nx=planNext();
-  f.innerHTML=(curDef().thumbs?`Pulgares · etapa ${thStage()+1}: ${esc(TH[thStage()].n)}${lg} · `:'')+(nx?`Plan de hoy: ${nb}/${blocks().length} bloques · sigue <b>${esc(nx.n)}</b> <button class="tg" id="go-plan">Seguir el plan</button>`:'Plan de hoy completo')+(wl.length?` · puntos débiles: ${wl.slice(0,4).map(x=>`<b>${esc(x)}</b>`).join('')}`:'');
+  f.innerHTML=(curDef().thumbs?`Pulgares · etapa ${thStage()+1}: ${esc(TH[thStage()].n)}${lg} · `:(lg?lg.slice(3)+' · ':''))+(nx?`Plan de hoy: ${nb}/${blocks().length} bloques · sigue <b>${esc(nx.n)}</b> <button class="tg" id="go-plan">Seguir el plan</button>`:'Plan de hoy completo')+(wl.length?` · puntos débiles: ${wl.slice(0,4).map(x=>`<b>${esc(x)}</b>`).join('')}`:'');
   const g=$('go-plan');if(g)g.onclick=()=>launchBlock(planNext(),true)}
 }
 
