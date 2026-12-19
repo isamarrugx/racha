@@ -128,6 +128,9 @@ body.typing .clsb{opacity:.08}
 .c.flash{animation:fl .25s}
 @keyframes fl{0%,100%{background:none}40%{background:color-mix(in srgb,var(--bad) 35%,transparent);border-radius:3px}}
 .c.nl{opacity:.45}
+.tw.th .c.sl::after,.tw.th .c.sr::after{content:"";position:absolute;left:12%;right:12%;bottom:.12em;height:4px;border-radius:2px}
+.tw.th .c.sl::after{background:var(--lp)}.tw.th .c.sr::after{background:var(--ri)}
+.tw.th .c.ok.sl::after,.tw.th .c.ok.sr::after{opacity:.35}
 .car{position:absolute;left:0;top:0;width:3px;height:1.2em;margin-top:.25em;border-radius:2px;background:var(--ac);box-shadow:0 0 12px var(--ac);transition:transform .085s linear;animation:blink 1s steps(1) infinite}
 body.typing .car{animation:none}
 @keyframes blink{50%{opacity:0}}
@@ -262,6 +265,7 @@ body.typing .car{animation:none}
 .crit li.y i{background:var(--ac);border-color:var(--ac)}
 .crit li em{font-style:normal;font-weight:700}
 .rnote{margin:10px 0 0;color:var(--dim);font-size:14px}
+.days[hidden]{display:none}
 .days{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .days button{border:1px solid var(--ln);background:var(--pn);border-radius:10px;padding:6px 12px;min-height:40px;color:var(--dim);text-align:left;font-size:14px}
 .days button[aria-pressed=true]{border-color:var(--ac);color:var(--ink);background:var(--pn2)}
@@ -303,7 +307,7 @@ body.typing .car{animation:none}
 </style>
 <section class="view" id="v-plan" hidden>
   <div class="route" id="route"></div>
-  <h2 class="h2">Sesión de hoy · 20 minutos</h2>
+  <h2 class="h2" id="ses-h">Sesión de hoy · 20 minutos</h2>
   <div class="days" id="days"></div>
   <div class="blocks" id="blocks"></div>
   <div class="sesok" id="sesok">Sesión de hoy completa. +50 XP. Vuelve mañana para mantener la racha.</div>
@@ -548,16 +552,16 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ---------- estado ---------- */
 const DEF={m:'t60',lang:'es',voc:200,caps:false,punct:false,nums:false,tildes:true,diff:'normal',onErr:'seguir',pace:'off',meta:75,live:true,layout:'us',phys:'auto',os:'mac',kb:true,hands:true,heat:false,sound:false,codeLang:'python',boost:false};
 function agNorm(a){a=a||{};const z=()=>({all:0,start:0,fast:0,acc:0,up:0,pun:0,dig:0,sp:0});return{ks:{...z(),...(a.ks||{})},er:{...z(),...(a.er||{})},th:a.th||[0,0,0],te:a.te||[0,0,0],ty:{adel:0,rep:0,dedo:0,vec:0,mano:0,otro:0,salto:0,nosp:0,...(a.ty||{})}}}
-const CLF=['k','b','w','q','cf','ag','tests','days','pb','plan','prog','cyc','since'];
-const BASECL=[{id:'es',n:'Español',lang:'es',caps:0,punct:0,nums:0,tildes:1},{id:'en',n:'Inglés',lang:'en',caps:0,punct:0,nums:0,tildes:1},{id:'num',n:'Números',lang:'es',caps:0,punct:0,nums:1,nr:.55,tildes:1},{id:'sig',n:'Mayúsculas y signos',lang:'es',caps:1,punct:1,nums:0,tildes:1}];
-function clsFresh(){return{k:{},b:{},w:{},q:{},cf:{},ag:agNorm(),tests:[],days:{},pb:{},plan:{date:'',done:{},fails:{}},prog:{start:'',meta:0,ev:0,hist:[]},cyc:{start:'',fix:0},since:''}}
-function clsNorm(c){const f=clsFresh();c={...f,...(c||{})};c.ag=agNorm(c.ag);c.plan={...f.plan,...c.plan};c.prog={...f.prog,...c.prog};c.cyc={...f.cyc,...c.cyc};return c}
-function fresh(){return{v:1,cur:'es',cls:{},defs:BASECL.map(d=>({...d})),set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},cf:{},ag:agNorm(),since:'',updated:0}}
+const CLF=['k','b','w','q','cf','ag','tests','days','pb','plan','prog','cyc','since','th'];
+const BASECL=[{id:'es',n:'Español',lang:'es',caps:0,punct:0,nums:0,tildes:1},{id:'en',n:'Inglés',lang:'en',caps:0,punct:0,nums:0,tildes:1},{id:'num',n:'Números',lang:'es',caps:0,punct:0,nums:1,nr:.55,tildes:1},{id:'sig',n:'Mayúsculas y signos',lang:'es',caps:1,punct:1,nums:0,tildes:1},{id:'pul',n:'Pulgares',lang:'es',caps:0,punct:0,nums:0,tildes:1,thumbs:1}];
+function clsFresh(){return{th:{stage:0,days:[]},k:{},b:{},w:{},q:{},cf:{},ag:agNorm(),tests:[],days:{},pb:{},plan:{date:'',done:{},fails:{}},prog:{start:'',meta:0,ev:0,hist:[]},cyc:{start:'',fix:0},since:''}}
+function clsNorm(c){const f=clsFresh();c={...f,...(c||{})};c.th={...f.th,...c.th};c.ag=agNorm(c.ag);c.plan={...f.plan,...c.plan};c.prog={...f.prog,...c.prog};c.cyc={...f.cyc,...c.cyc};return c}
+function fresh(){return{th:{stage:0,days:[]},v:1,cur:'es',cls:{},defs:BASECL.map(d=>({...d})),set:{...DEF},k:{},b:{},w:{},q:{},tests:[],days:{},xp:0,pb:{},plan:{date:'',done:{},fails:{}},cyc:{start:'',fix:0},prog:{start:'',meta:0,ev:0,hist:[]},cal:{},daily:{date:'',c:{},got:{}},ach:{},cf:{},ag:agNorm(),since:'',updated:0}}
 let S=fresh();
 try{const r=localStorage.getItem('racha.v1');if(r)S=norm(JSON.parse(r))}catch(e){}
 function norm(o){const f=fresh();o={...f,...o};
  o.defs=[...BASECL.map(d=>({...d})),...(o.defs||[]).filter(d=>d.custom)];if(!o.defs.some(d=>d.id===o.cur))o.cur='es';
- o.cls=o.cls||{};for(const k of Object.keys(o.cls))o.cls[k]=clsNorm(o.cls[k]);o.set={...DEF,...(o.set||{})};o.plan={...f.plan,...(o.plan||{})};o.cyc={...f.cyc,...(o.cyc||{})};o.prog={...f.prog,...(o.prog||{})};o.daily={...f.daily,...(o.daily||{})};o.cal=o.cal||{};o.ach=o.ach||{};o.cf=o.cf||{};o.ag=agNorm(o.ag);if(!o.since&&o.tests.length)o.since=o.tests[0].d;
+ o.cls=o.cls||{};o.th={stage:0,days:[],...(o.th||{})};for(const k of Object.keys(o.cls))o.cls[k]=clsNorm(o.cls[k]);o.set={...DEF,...(o.set||{})};o.plan={...f.plan,...(o.plan||{})};o.cyc={...f.cyc,...(o.cyc||{})};o.prog={...f.prog,...(o.prog||{})};o.daily={...f.daily,...(o.daily||{})};o.cal=o.cal||{};o.ach=o.ach||{};o.cf=o.cf||{};o.ag=agNorm(o.ag);if(!o.since&&o.tests.length)o.since=o.tests[0].d;
  if(o.plan.fails&&!o.plan.strict){for(const[k,a]of Object.entries(o.plan.fails))o.plan.done[k]=a.filter(Boolean).length;if(o.plan.full&&o.cal[o.plan.date]===2)o.cal[o.plan.date]=1;o.plan.full=0;o.plan.strict=1}
  o.tests=(o.tests||[]).filter(t=>t.f||t.w>=10);
  if(o.prog.meta&&o.prog.meta<30){const t=o.tests.filter(x=>x.m==='t60'&&!x.f).slice(-10);o.prog.meta=t.length?clamp(Math.round(t.reduce((a,b)=>a+b.w,0)/t.length),40,98):72;o.set.meta=o.prog.meta}
@@ -581,7 +585,7 @@ function descDef(d){return[{es:'español',en:'inglés',mix:'español e inglés'}
 
 /* ---------- teclados ---------- */
 const FN={lp:'meñique izquierdo',lr:'anular izquierdo',lm:'medio izquierdo',li:'índice izquierdo',lt:'pulgar izquierdo',rt:'pulgar derecho',ri:'índice derecho',rm:'medio derecho',rr:'anular derecho',rp:'meñique derecho'};
-const FC={lp:'--lp',lr:'--lr',lm:'--lm',li:'--li',lt:'--th',rt:'--th',ri:'--ri',rm:'--lm',rr:'--lr',rp:'--lp'};
+const FC={lp:'--lp',lr:'--lr',lm:'--lm',li:'--li',lt:'--lp',rt:'--ri',ri:'--ri',rm:'--lm',rr:'--lr',rp:'--lp'};
 const FINGER={};
 ['E00','E01','D01','C01','B00','B01'].forEach(c=>FINGER[c]='lp');
 ['E02','D02','C02','B02'].forEach(c=>FINGER[c]='lr');
@@ -627,7 +631,7 @@ function buildMaps(){const lay=LAY[set().layout]||LAY.us;KM=codes(lay);CH={};
 const ACC={'á':'a','é':'e','í':'i','ó':'o','ú':'u','Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U'};
 function steps(ch){
  const lay=LAY[set().layout]||LAY.us;
- if(ch===' ')return[[{c:'SP'}]];
+ if(ch===' ')return[[{c:'SP',th:curDef().thumbs&&T&&T.pos>0?thumbFor(T.target[T.pos-1]):''}]];
  if(ch==='\n')return[[{c:'ENT'}]];
  if(set().layout==='us'&&!isMac()){ // US internacional en Windows
   if(ACC[ch])return[[{c:'C11'}],[CH[ACC[ch]]]];
@@ -651,7 +655,7 @@ function steps(ch){
  return dead?[[s],[{c:'SP'}]]:[[s]];
 }
 function keysOf(st){ // st: {c,sh,alt}
- const f=FINGER[st.c]||'rt',left=f[0]==='l',out=[{c:st.c,f}];
+ const f=st.th?(st.th==='l'?'lt':'rt'):(FINGER[st.c]||'rt'),left=f[0]==='l',out=[{c:st.c,f}];
  if(st.sh)out.push({c:left?'RSH':'LSH',f:left?'rp':'lp',mod:1});
  if(st.alt){if(isMac())out.push({c:left?'RALT':'LALT',f:left?'rt':'lt',mod:1});else out.push({c:'RALT',f:'rt',mod:1})}
  return out}
@@ -694,7 +698,7 @@ function hint(){
  const st=steps(ch);if(!st.length){$('fing').textContent='';return}
  const cur=st[Math.min(compStep,st.length-1)];
  const ks=cur.flatMap(s=>s?keysOf(s):[]);
- ks.forEach(k=>kEls[k.c]?.classList.add('nx'));
+ ks.forEach(k=>{const el=kEls[k.c];if(!el)return;el.classList.add('nx');if(k.c==='SP')el.style.setProperty('--fc','var('+(FC[k.f]||'--th')+')')});
  if(st.length>1&&compStep===0)st[1].flatMap(s=>s?keysOf(s):[]).forEach(k=>kEls[k.c]?.classList.add('nx2'));
  const nm=k=>k.c==='SP'?'espacio':k.c.endsWith('SH')?'⇧':k.c.endsWith('ALT')?(isMac()?'⌥':'alt gr'):k.c==='ENT'?'enter':(()=>{const v=KM[k.c]?.[0]||'';return /[a-zñ]/.test(v)?v.toUpperCase():v})();
  const desc=ks.slice().reverse().map(k=>`<b>${esc(nm(k))}</b> ${FN[k.f]}`).join(' + ');
@@ -719,7 +723,13 @@ function weakList(n=6){calcMed();
 
 const strip=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC');
 function stripT(w){return w.replace(/[áéíóúüÁÉÍÓÚÜ]/g,c=>strip(c))}
-function genWords(n,strength){
+let thCfg=null;
+function genThumb(n,gen){const st=set(),pool=WORDS[st.lang==='en'?'en':'es'].slice(0,st.voc).map(w=>st.tildes?w:stripT(w));
+ const P=gen==='short'?pool.filter(w=>w.length>=2&&w.length<=4):pool.filter(w=>w.length>=2);
+ if(gen!=='alt'){const o=[];for(let i=0;i<n;i++){let w=pick(P);if(o.length&&o[o.length-1]===w)w=pick(P);o.push(w)}return o}
+ const L=P.filter(w=>handOf(w[w.length-1])==='l'),R=P.filter(w=>handOf(w[w.length-1])==='r');
+ const o=[];for(let i=0;i<n;i++)o.push(pick(i%2?L:R));return o}
+function genWords(n,strength){if(thCfg)return genThumb(n,thCfg.gen);
  const st=set();calcMed();
  const langs=st.lang==='mix'?['es','en']:[st.lang];
  const pools=langs.map(l=>WORDS[l].slice(0,st.voc));
@@ -782,6 +792,7 @@ const MODES=[['t15','15'],['t30','30'],['t60','60'],['t120','120'],['w25','25'],
 function cfgOf(){const st=set();const m=st.m;return{m,time:m[0]==='t'?+m.slice(1):0,nw:m[0]==='w'?+m.slice(1):m==='ad'?30:0,code:m==='code',ad:m==='ad'}}
 function newTest(opts={}){
  const c=cfgOf();let words=null,target;
+ thCfg=null;if(curDef().thumbs&&!c.code){const b=opts.plan?blocks().find(x=>x.id===opts.plan):null,st=TH[thStage()];thCfg={gen:b?b.gen:st.gen,marks:b?b.marks:st.marks}}
  if(c.code&&opts.same&&T)target=T.target;
  else if(c.code){target=pick(CODE[set().codeLang]||CODE.python);if(T&&T.target===target&&CODE[set().codeLang].length>1)target=pick(CODE[set().codeLang].filter(x=>x!==T.target))}
  else{
@@ -800,7 +811,7 @@ function newTest(opts={}){
 }
 let cs=[];
 function renderText(){
- const tw=$('tw'),tx=$('tx');tw.classList.toggle('code',T.c.code);
+ const tw=$('tw'),tx=$('tx');tw.classList.toggle('code',T.c.code);tw.classList.toggle('th',!!(thCfg&&thCfg.marks));
  tx.innerHTML='';cs=[];appendSpans(0);tx.style.transform='';place();
 }
 function appendSpans(from){
@@ -809,7 +820,7 @@ function appendSpans(from){
   for(;i<t.length;i++){const ch=t[i];html+=ch==='\n'?'<span class="c nl">↵</span><br>':`<span class="c">${ch===' '?' ':esc(ch)}</span>`}
  }else{
   let w='';
-  for(;i<t.length;i++){const ch=t[i];if(ch===' '){html+=`<span class="w">${w}</span><span class="c"> </span>`;w=''}else w+=`<span class="c">${esc(ch)}</span>`}
+  for(;i<t.length;i++){const ch=t[i];if(ch===' '){html+=`<span class="w">${w}</span><span class="c${thCfg&&i>0?' s'+thumbFor(t[i-1]):''}"> </span>`;w=''}else w+=`<span class="c">${esc(ch)}</span>`}
   if(w)html+=`<span class="w">${w}</span>`}
  const tmp=document.createElement('div');tmp.innerHTML=html;
  const frag=document.createDocumentFragment();while(tmp.firstChild)frag.appendChild(tmp.firstChild);tx.appendChild(frag);
@@ -890,6 +901,7 @@ function input(ch,pc){
  if(ok){
   T.mk[T.pos]=1;cs[T.pos]?.classList.add('ok');
   if(!isCode&&exp!==' '&&exp!=='\n'){upd(S.k,exp,1,dt<2500?dt:0);if(prev&&prev!==' '&&prev!=='\n')upd(S.b,prev+exp,1,dt<2500?dt:0)}
+  if(curDef().thumbs&&T.lastOk&&dt>0&&dt<1500&&T.pos>0){if(exp===' ')(T.spd=T.spd||[]).push([thumbFor(T.target[T.pos-1]),dt]);else if(exp!=='\n')(T.ltd=T.ltd||[]).push(dt)}
   T.combo++;T.max=Math.max(T.max,T.combo);T.pos++;
   if(exp===' ')finishWord(T.pos-1);
   if(isCode&&exp==='\n'){while(T.target[T.pos]===' '){T.mk[T.pos]=3;cs[T.pos]?.classList.add('auto');T.pos++}}
@@ -1016,7 +1028,8 @@ function end(){
  if(!fail&&acc>=85&&(!S.pb[key]||wpm>S.pb[key].w)){isPb=!!S.pb[key]||S.tests.length>0;S.pb[key]={w:+wpm.toFixed(1),a:+acc.toFixed(1),d:today()}}
  const xp=fail?5:Math.round(wpm*(acc/100)**2*dur/60*2+(acc>=97?10:0)+T.max/20);
  S.xp+=xp;
- const rec={cl:S.cur,pk:Math.round(R.pk),d:today(),ts:Date.now(),m:T.c.m,l:T.c.code?set().codeLang:set().lang,w:+wpm.toFixed(1),r:+raw.toFixed(1),a:+acc.toFixed(1),c:Math.round(cons),s:Math.round(dur),f:fail?1:0,p:T.plan||'',o:[set().caps,set().punct,set().nums].map(Number).join('')};
+ const thm={};if(curDef().thumbs&&T.spd){const av=a=>a.length>=3?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;thm.sl=av(T.spd.filter(x=>x[0]==='l').map(x=>x[1]));thm.sr=av(T.spd.filter(x=>x[0]==='r').map(x=>x[1]));thm.lt=Math.round(med(T.ltd||[]))||0}
+ const rec={...thm,cl:S.cur,pk:Math.round(R.pk),d:today(),ts:Date.now(),m:T.c.m,l:T.c.code?set().codeLang:set().lang,w:+wpm.toFixed(1),r:+raw.toFixed(1),a:+acc.toFixed(1),c:Math.round(cons),s:Math.round(dur),f:fail?1:0,p:T.plan||'',o:[set().caps,set().punct,set().nums].map(Number).join('')};
  S.tests.push(rec);if(S.tests.length>600)S.tests=S.tests.slice(-600);
  if(!S.cal[today()])S.cal[today()]=1;
  rec.x=set().diff==='experto'?1:0;
@@ -1032,12 +1045,13 @@ function showRes(R,x){
  if(x.fail)ins.push('Modo experto: un error terminó el test. Baja el ritmo hasta que salgan 30 s limpios.');
  if(R.episodes)ins.push(`<b>${R.episodes} frenazo${R.episodes>1?'s':''}</b> después de un error: te costaron cerca de <b>${R.costW.toFixed(1)} wpm</b>. Corrige y sigue sin pausa.`);
  else if(R.dur>=20)ins.push('<b>Cero frenazos</b>: te recuperaste de cada error sin caerte.');
+ if(curDef().thumbs){const r=S.tests[S.tests.length-1]||{};if(r.sl&&r.sr){const b=bal(r);ins.push(`Espacio con <b>pulgar izquierdo</b>: ${r.sl} ms · con <b>pulgar derecho</b>: ${r.sr} ms · una letra: ${r.lt} ms. Diferencia entre pulgares: <b>${Math.round(b*100)}%</b>${b>.3?` (el ${r.sl>r.sr?'izquierdo':'derecho'} es el que todavía cuesta)`:''}. El espacio tarda ${spr(r).toFixed(1)}× una letra.`)}else ins.push('Hubo muy pocos espacios para medir cada pulgar.')}
  if(T.plan==='foc'&&cycDay()===2)ins.push(R.slump>=2?`Te quedaste frenada <b>${R.slump} segundos seguidos</b> después de un error (la zona roja de la gráfica). Para que cuente: máximo 1.`:'<b>Te recuperaste bien</b>: ningún frenazo de 2 segundos seguidos.');
  if(R.peaks)ins.push(`<b>${R.peaks} pico${R.peaks>1?'s':''}</b> por encima de ${Math.round(R.mb*1.3)} wpm ${R.peaks>1?'terminaron':'terminó'} en error. Ir parejo es más rápido.`);
  if(topErr.length)ins.push('Fallaste más en '+topErr.map(([c,n])=>`<code>${esc(c==='\n'?'↵':c)}</code> ×${n}`).join(' '));
  if(fails.length&&!T.c.code)ins.push('Palabras que vuelven al repaso: '+fails.map(w=>`<code>${esc(w)}</code>`).join(' '));
  let pl=T.plan?planInfo(T.plan,true):'';
- if(T.plan&&(S.plan.done[T.plan]||0)>=(blocks().find(x=>x.id===T.plan)||{}).goal){const nx=planNext();pl+=nx?`<br>Siguiente bloque: <b>${esc(nx.n)}</b>. Al darle a "Seguir con el plan" te explico qué hacer.`:'<br>Terminaste los 5 bloques de hoy.'}
+ if(T.plan&&(S.plan.done[T.plan]||0)>=(blocks().find(x=>x.id===T.plan)||{}).goal){const nx=planNext();pl+=nx?`<br>Siguiente bloque: <b>${esc(nx.n)}</b>. Al darle a "Seguir con el plan" te explico qué hacer.`:'<br>Terminaste todos los bloques de hoy.'}
  $('res').innerHTML=`<div class="rtop"><div class="rw">${Math.round(R.wpm)}<small>wpm${x.isPb?'<span class="badge">NUEVO PB</span>':''}</small></div>
  <div class="rstats"><div><span>precisión</span><b>${R.acc.toFixed(1)}%</b></div><div><span>raw</span><b>${Math.round(R.raw)}</b></div><div><span>consistencia</span><b>${Math.round(R.cons)}%</b></div><div><span>tiempo</span><b>${Math.round(R.dur)} s</b></div><div><span>combo máximo</span><b>${R.max}</b></div><div><span>errores</span><b>${R.err}</b></div><div><span>pico por segundo</span><b>${Math.round(R.pk)}</b></div></div></div>
  <svg class="chart" id="rchart"></svg>
@@ -1136,7 +1150,7 @@ const HOWF={
 5:()=>['Modo experto: <b>con un solo error el test se termina</b>.','Baja el ritmo lo necesario para llegar a los 30 s sin fallar ni una letra.','Cuenta cada test que termines completo.'],
 6:m=>[`Tests de 120 s con el fantasma a tu ritmo meta (<b>${m} wpm</b>).`,'Arranca a su lado y no subas en el primer minuto: la meta es que el segundo minuto salga igual que el primero.','Para que cuente: precisión ≥96%.'],
 7:()=>['Tres tests seguidos: 15 s, 60 s y 120 s. La página te los pone en ese orden.','Escribe normal, sin forzar.','Sirve para comparar tu promedio de esta semana con el de la anterior.']};
-function howOf(b){const m=+S.set.meta||70;
+function howOf(b){const m=+S.set.meta||70;if(b.how)return b.how;
  if(b.id==='cal')return['Escribe más lento de lo que puedes: es para calentar los dedos sin errores.','<b>Si fallas una sola letra, el test no cuenta.</b> No aceleres para compensar: termina tranquila y repite.','Mira la palabra siguiente mientras escribes la actual.'];
  if(b.id==='deb')return['El texto lo arma el algoritmo con tus teclas, combinaciones y palabras débiles. Encima del texto ves cuáles está reforzando.','Frena un poco justo en esas letras; el resto, a tu ritmo normal.','Cada lección son 30 palabras. Las que falles vuelven hasta que las escribas bien 3 veces seguidas.'];
  if(b.id==='emp')return[`Aparece un cursor amarillo (el fantasma) que va a <b>${m+b.paceOff} wpm</b>, ${b.paceOff} por encima de tu meta.`,'Intenta ir pegada a él o delante. Es un sprint de 15 s: aquí se entrena la velocidad.','Se vale fallar un poco más que en el resto, pero sin bajar de 94%.'];
@@ -1146,7 +1160,7 @@ function cfgTxt(b){const m=+S.set.meta||70,c=b.cfg,parts=[];
  const md=b.seq?'15 s, luego 60 s y 120 s':c.m==='ad'?'lecciones de 30 palabras':c.m[0]==='t'?'tests de '+c.m.slice(1)+' s':c.m.slice(1)+' palabras';parts.push(md);
  parts.push({es:'español',en:'inglés',mix:'español e inglés'}[S.set.lang]);parts.push((c.voc||200)+' palabras de vocabulario');
  if(b.pace==='meta')parts.push('fantasma a '+m+' wpm');if(b.paceOff)parts.push('fantasma a '+(m+b.paceOff)+' wpm');
- if(c.diff==='experto')parts.push('modo experto');return parts.join(' · ')}
+ if(c.diff==='experto')parts.push('modo experto');if(b.gen)parts.push(b.marks?'con marcas de pulgar':'sin marcas');return parts.join(' · ')}
 let briefOpen=false;
 function openBrief(id){const bs=blocks(),i=bs.findIndex(x=>x.id===id),b=bs[i];if(!b)return;
  const n=S.plan.done[b.id]||0,nf=(S.plan.fails[b.id]||[]).filter(x=>!x).length;
@@ -1158,7 +1172,33 @@ function openBrief(id){const bs=blocks(),i=bs.findIndex(x=>x.id===id),b=bs[i];if
  $('br-go').onclick=closeBrief;$('br-back').onclick=()=>{closeBrief();show('plan')};focusBox()}
 function closeBrief(){if(!briefOpen)return;briefOpen=false;$('brief').classList.remove('on');$('tw').style.display='';$('hud').style.display='';$('hud').style.visibility='';place();hint();focusBox()}
 function cycDay(){if(S.cyc.fix&&S.cyc.fixDate===today())return S.cyc.fix;if(!S.cyc.start){return 1}return ((dayDiff(S.cyc.start,today())%7)+7)%7+1}
-function blocks(){const d=cycDay(),f=FOCO[d],ph=S.prog.start?phaseIdx():0;return[
+const handOf=ch=>{const c=codeOf(ch);const f=c&&FINGER[c];return f?f[0]:'r'};
+const thumbFor=prev=>handOf(prev)==='l'?'r':'l';
+const bal=r=>r.sl&&r.sr?Math.abs(r.sl-r.sr)/Math.min(r.sl,r.sr):9;
+const spr=r=>r.lt?((r.sl+r.sr)/2)/r.lt:9;
+function esAvg(){const ts=(S.cur==='es'?S.tests:((S.cls.es||{}).tests||[])).filter(x=>x.m==='t60'&&!x.f&&x.w>=10).slice(-10);return ts.length?ts.reduce((a,b)=>a+b.w,0)/ts.length:0}
+const TH=[
+ {n:'Conciencia',gen:'short',marks:1,mode:'w25',goal:4,meta:'precisión ≥98%',ok:r=>r.a>=98,
+  how:['Palabras cortas y despacio, a la mitad de tu velocidad normal.','Cada espacio tiene una raya de color: <b>violeta = pulgar izquierdo</b>, <b>naranja = pulgar derecho</b>. La regla: el espacio lo da el pulgar de la mano contraria a la última letra de la palabra.','No importa la velocidad: importa que cada espacio sea con el pulgar correcto, aunque al principio se sienta raro.']},
+ {n:'Ritmo alternado',gen:'alt',marks:1,mode:'w25',goal:4,meta:'precisión ≥97% · diferencia entre pulgares ≤30%',ok:r=>r.a>=97&&bal(r)<=.3,
+  how:['Las palabras están elegidas para que los pulgares se turnen: izquierdo, derecho, izquierdo, derecho.','Busca un ritmo parejo, como un metrónomo: el espacio con el pulgar izquierdo debe tardar lo mismo que con el derecho.','La página mide cuánto tardas en cada espacio según el pulgar que toca. Si uno es mucho más lento, es el que todavía no estás usando bien.']},
+ {n:'Texto real con marcas',gen:'normal',marks:1,mode:'t30',goal:4,meta:'≥96% · diferencia ≤25% · espacio ≤1,6× una letra',ok:r=>r.a>=96&&bal(r)<=.25&&spr(r)<=1.6,
+  how:['Texto normal de 30 s, todavía con las marcas de color.','Ve a ~80% de tu velocidad normal. Ahora los pulgares ya no se turnan en orden: hay que decidir en cada palabra.','Además de la diferencia entre pulgares, se mide que el espacio no tarde mucho más que una letra normal.']},
+ {n:'Sin marcas',gen:'normal',marks:0,mode:'t30',goal:4,meta:'≥96% · diferencia ≤20% · espacio ≤1,4× una letra',ok:r=>r.a>=96&&bal(r)<=.2&&spr(r)<=1.4,
+  how:['Las marcas desaparecen: el pulgar lo decides tú con la regla de la mano contraria.','Si te descubres usando siempre el mismo pulgar, baja el ritmo hasta que vuelva a salir solo.','Ya casi está: aquí se ve si la alternancia se volvió automática.']},
+ {n:'Velocidad',gen:'normal',marks:0,mode:'t60',goal:3,meta:'≥95% · diferencia ≤20% · al menos 90% de tu promedio en Español',ok:r=>r.a>=95&&bal(r)<=.2&&r.w>=.9*(esAvg()||0),
+  how:['Tests de 60 s a tu velocidad normal, alternando pulgares.','La meta es que alternar no te cueste velocidad: al menos el 90% de tu promedio de 60 s en la clase Español.','Cuando lo logres 3 días, la alternancia queda integrada y ya no necesitas esta clase.']}];
+const TH_DAYS=3;
+function thStage(){return Math.min(S.th.stage||0,TH.length-1)}
+function thBlocks(){const st=TH[thStage()];return[
+ {id:'pcal',n:'Calentamiento de pulgares',min:3,d:'Palabras cortas con marcas de color. Despacio y sin errores.',goal:2,meta:'precisión ≥98%',cfg:{m:'w25'},gen:'short',marks:1,ok:r=>r.a>=98,
+  how:['Dos tandas de palabras cortas para despertar los pulgares.','Violeta = pulgar izquierdo, naranja = pulgar derecho. Regla: el pulgar contrario a la mano de la última letra.','Despacio: aquí solo importa que el pulgar sea el correcto.']},
+ {id:'pet',n:'Etapa '+(thStage()+1)+': '+st.n,min:8,d:st.how[0],goal:st.goal,meta:st.meta,cfg:{m:st.mode},gen:st.gen,marks:st.marks,ok:st.ok,how:st.how},
+ {id:'pcie',n:'Cierre',min:2,d:'Un test de 30 s normal para ver cómo quedó la alternancia hoy.',goal:1,meta:'queda anotado',cfg:{m:'t30'},gen:'normal',marks:st.marks,ok:()=>true,
+  how:['Un test de 30 s con texto normal.','Alterna sin pensar demasiado: este test muestra cómo te quedó hoy.','Con este bloque se cuenta el día para la etapa.']}]}
+function thAdvance(){const t=S.th;if(!t.days.includes(today()))t.days.push(today());
+ if(t.days.length>=TH_DAYS&&t.stage<TH.length){t.stage++;t.days=[];toast(t.stage>=TH.length?'PULGARES DOMINADOS':'ETAPA SUPERADA',t.stage>=TH.length?'Completaste las 5 etapas':'Ahora: etapa '+(t.stage+1)+', '+TH[thStage()].n)}}
+function blocks(){if(curDef().thumbs)return thBlocks();const d=cycDay(),f=FOCO[d],ph=S.prog.start?phaseIdx():0;return[
  {id:'cal',n:'Calentamiento',min:3,d:'Tests de 30 s a ritmo relajado. Solo vale el 100% de precisión.',goal:3,meta:'precisión 100%',cfg:{m:'t30'},ok:r=>r.a>=100},
  {id:'deb',n:'Puntos débiles',min:6,d:'Lecciones adaptativas: aquí se repite lo que más fallas, como en keybr pero con tus datos.'+(ph?' Ya con 1000 palabras.':''),goal:4,meta:'precisión ≥95%',cfg:{m:'ad',voc:ph?1000:200},ok:r=>r.a>=95},
  {id:'foc',n:f.n,min:6,d:f.d,goal:f.goal,meta:f.meta,cfg:f.cfg,pace:f.pace,seq:f.seq,ok:f.ok,day:d},
@@ -1182,15 +1222,21 @@ function planUpdate(rec,R){
  if(b.id==='cie'||(b.day===7&&rec.m==='t60')){S.days[today()]={...(S.days[today()]||{}),w:rec.w,a:rec.a,c:rec.c}}
  if(rec.m==='t120'){S.days[today()]={...(S.days[today()]||{}),lw:rec.w,la:rec.a}}
  if((S.plan.done[b.id]||0)>=b.goal){planCur=null;T.plan=b.id}
- if(!S.plan.full&&blocks().every(x=>(S.plan.done[x.id]||0)>=x.goal)){S.plan.full=1;S.cal[today()]=2;S.xp+=50;toast('SESIÓN COMPLETA +50 XP','Vuelve mañana para mantener la racha')}
+ if(!S.plan.full&&blocks().every(x=>(S.plan.done[x.id]||0)>=x.goal)){S.plan.full=1;S.cal[today()]=2;S.xp+=50;toast('SESIÓN COMPLETA +50 XP','Vuelve mañana para mantener la racha');if(curDef().thumbs)thAdvance()}
 }
 function planInfo(id,res){const b=blocks().find(x=>x.id===id);if(!b)return'';const n=S.plan.done[id]||0;const nx=planNext();
  const verdict=res?(T.planOk?'<b style="color:var(--ac)">Cuenta.</b> ':`<b style="color:var(--bad)">No cuenta:</b> te faltó ${esc(b.meta)}. Repítelo para avanzar. `):'';
  return `${verdict}Plan · <b>${esc(b.n)}</b> ${Math.min(n,b.goal)}/${b.goal} válidos${n>=b.goal?' · completo':''}${n>=b.goal&&nx?' · sigue: <b>'+esc(nx.n)+'</b>':!nx?' · <b>sesión de hoy terminada</b>':''}`}
 function locked(b){const bs=blocks(),nx=planNext();if(!nx||(S.plan.done[b.id]||0)>=b.goal)return false;return bs.findIndex(x=>x.id===b.id)>bs.findIndex(x=>x.id===nx.id)}
+function renderThRoute(){const sI=S.th.stage||0,done=sI>=TH.length;
+ $('route').innerHTML=`<div class="rmeta"><span>Pulgares · etapa ${Math.min(sI+1,TH.length)} de ${TH.length}</span><b>${done?'✓':sI+1}</b><small>${done?'Completaste las 5 etapas. Puedes seguir practicando aquí cuando quieras.':esc(TH[sI].n)+' · '+S.th.days.length+' de '+TH_DAYS+' días completos'}</small>
+ <p class="rnote">La página no ve qué pulgar usas: la barra espaciadora es la misma tecla para los dos. Mide el ritmo de tus espacios según el pulgar que toca, y ahí se nota si alternas.</p></div>
+ <div><ul class="crit">${TH.map((t,i)=>`<li class="${i<sI?'y':''}"><i></i><span>${i+1}. ${esc(t.n)}${i===sI?' <b style="color:var(--ac)">· ahora</b>':''}</span><em style="font-weight:500;font-size:13px;color:var(--dim)">${esc(t.meta)}</em></li>`).join('')}</ul>
+ <p class="rnote">Cada etapa pide ${TH_DAYS} días con la sesión completa (unos 13 minutos). Al cumplirlos pasas a la siguiente.</p></div>`}
 function renderPlan(){
- planReset();progEval();const cd=cycDay();
- renderRoute();
+ planReset();progEval();const cd=cycDay();const thm=!!curDef().thumbs;$('days').hidden=thm;
+ if(thm)renderThRoute();else renderRoute();
+ $('ses-h').textContent='Sesión de hoy · '+blocks().reduce((a,b)=>a+b.min,0)+' minutos';
  const names=['','Ritmo','Recuperar','Vocabulario','Débiles','Precisión','Resistencia','Medición'];
  $('days').innerHTML=[1,2,3,4,5,6,7].map(i=>`<button data-d="${i}" aria-pressed="${i===cd}"><b>DÍA ${i}</b>${names[i]}</button>`).join('');
  const nx=planNext();
@@ -1245,7 +1291,7 @@ const MIS=[
  {id:'p30',t:'Un test de 30 s al 100%',goal:1,xp:25},
  {id:'bm',t:'Supera tu meta en un test de 60 s',goal:1,xp:35},
  {id:'ch',t:'Escribe 3000 caracteres bien',goal:3000,xp:15}];
-function missions(){let h=7;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const pool=[...MIS],out=[{id:'ses',t:'Completa la sesión de hoy',goal:5,xp:40}];
+function missions(){let h=7;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const pool=[...MIS],out=[{id:'ses',t:'Completa la sesión de hoy',goal:blocks().length,xp:40}];
  while(out.length<4){out.push(pool.splice(h%pool.length,1)[0]);h=Math.floor(h/5)+11}return out}
 function dReset(){if(S.daily.date!==today())S.daily={date:today(),c:{},got:{}}}
 function misVal(m){const c=S.daily.c;if(m.id==='ses')return blocks().filter(b=>(S.plan.done[b.id]||0)>=b.goal).length;return c[m.id]||0}
@@ -1450,12 +1496,13 @@ function renderFocus(){
  if(T&&T.c.code){f.innerHTML=`Código en ${esc(SEGS.codeLang.find(x=>x[0]===set().codeLang)[1])}: <b>enter</b> salta la sangría sola`;return}
  const wl=weakList();
  const ad=T&&T.c.ad;
+ const lg=thCfg&&thCfg.marks?' · espacio con pulgar <b style="background:var(--lp);color:#120c22">izquierdo</b> <b style="background:var(--ri);color:#120c22">derecho</b>':'';
  if((ad||set().boost)&&!(T&&T.plan))f.innerHTML=wl.length?`Reforzando ${wl.map(x=>`<b>${esc(x)}</b>`).join('')}${Object.keys(S.q).length?` · ${Object.keys(S.q).length} palabras en repaso`:''}`:'Reforzando: el algoritmo aprende tus puntos débiles con cada test';
  else if(T&&T.plan){const bs=blocks(),i=bs.findIndex(x=>x.id===T.plan),b=bs[i];
-  f.innerHTML=b?`Bloque ${i+1} de ${bs.length} · <b>${esc(b.n)}</b> · para que cuente: ${esc(b.meta)} · ${Math.min(S.plan.done[b.id]||0,b.goal)}/${b.goal} válidos <button class="tg" id="br-open">¿Qué hago?</button>${T.c.ad&&wl.length?'<br>Reforzando '+wl.map(x=>`<b>${esc(x)}</b>`).join(''):''}`:'';
+  f.innerHTML=b?`Bloque ${i+1} de ${bs.length} · <b>${esc(b.n)}</b> · para que cuente: ${esc(b.meta)} · ${Math.min(S.plan.done[b.id]||0,b.goal)}/${b.goal} válidos <button class="tg" id="br-open">¿Qué hago?</button>${lg}${T.c.ad&&wl.length?'<br>Reforzando '+wl.map(x=>`<b>${esc(x)}</b>`).join(''):''}`:'';
   const o=$('br-open');if(o)o.onclick=()=>openBrief(T.plan)}
  else{planReset();const nb=blocks().filter(b=>(S.plan.done[b.id]||0)>=b.goal).length,nx=planNext();
-  f.innerHTML=(nx?`Plan de hoy: ${nb}/5 bloques · sigue <b>${esc(nx.n)}</b> <button class="tg" id="go-plan">Seguir el plan</button>`:'Plan de hoy completo')+(wl.length?` · puntos débiles: ${wl.slice(0,4).map(x=>`<b>${esc(x)}</b>`).join('')}`:'');
+  f.innerHTML=(curDef().thumbs?`Pulgares · etapa ${thStage()+1}: ${esc(TH[thStage()].n)}${lg} · `:'')+(nx?`Plan de hoy: ${nb}/${blocks().length} bloques · sigue <b>${esc(nx.n)}</b> <button class="tg" id="go-plan">Seguir el plan</button>`:'Plan de hoy completo')+(wl.length?` · puntos débiles: ${wl.slice(0,4).map(x=>`<b>${esc(x)}</b>`).join('')}`:'');
   const g=$('go-plan');if(g)g.onclick=()=>launchBlock(planNext(),true)}
 }
 
